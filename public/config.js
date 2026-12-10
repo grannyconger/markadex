@@ -1,4 +1,4 @@
-/* Market Dex Cards settings. Fill these in once (see README, steps 1 to 6). */
+/* Markadex Cards settings. Fill these in once (see README, steps 1 to 6). */
 window.MD_CONFIG = {
   // Paste the firebaseConfig object from Firebase console > Project settings > Your apps.
   // Leave apiKey empty to run in practice mode (saves only in this browser, no sign-in).

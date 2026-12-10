@@ -1,4 +1,4 @@
-# Market Dex Cards
+# Markadex Cards
 
 Marketing midterm site. Students sign in with their school Google account, build a Real Product Card and a Boss Card, upload and crop photos, download a 2-page PDF that prints double-sided, and turn their cards in. The teacher page grades turn-ins with Claude and shows a roster.
 
@@ -14,7 +14,7 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 ## Setup (about 20 minutes)
 
 1. **Create the project.** Go to console.firebase.google.com and click Add project. Name it `market-dex-cards` and turn Analytics off.
-2. **Add a web app.** On the project page, click the `</>` Web icon and name it `Market Dex`. Firebase shows a `firebaseConfig` block. Copy `apiKey`, `authDomain`, `projectId` and `appId` into `public/config.js`.
+2. **Add a web app.** On the project page, click the `</>` Web icon and name it `Markadex`. Firebase shows a `firebaseConfig` block. Copy `apiKey`, `authDomain`, `projectId` and `appId` into `public/config.js`.
 3. **Turn on Google sign-in.** Go to Build > Authentication > Get started > Sign-in method > Google, click Enable, pick your support email and click Save.
 4. **Create the database.** Go to Build > Firestore Database > Create database. Choose Production mode and location `us-east1`.
 5. **Check the two lists.** `allowedDomains` and `teacherEmails` in `config.js` must match the two lists near the top of `firestore.rules`. If students use a different email domain than you, add it in both places.

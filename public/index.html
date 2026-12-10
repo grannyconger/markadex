@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Dex Cards</title>
+<title>Markadex Cards</title>
 <script src="config.js"></script>
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script type="module" src="js/cloud.js"></script>
@@ -64,14 +64,14 @@ button,input,textarea{font:inherit;color:inherit}
 @media(max-width:600px){.tabs a{font-size:15px}.brand{min-height:56px}.brand b{font-size:24px}.tabs{margin:0 calc(-1 * max(3vw,16px));padding:0 max(3vw,16px) 0 6px;width:calc(100% + 2 * max(3vw,16px))}.tabs a{padding:0 8px}.tabs a[aria-current=page]::after{left:8px;right:8px}}
 </style>
 <header class="top">
-  <a class="brand" href="#build"><svg class="ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#161b24" stroke-width="1.5"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="1.2"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="3.4" stroke-dasharray="1.3 2.3"/></svg><b>Market Dex Cards</b></a>
+  <a class="brand" href="#build"><svg class="ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#161b24" stroke-width="1.5"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="1.2"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="3.4" stroke-dasharray="1.3 2.3"/></svg><b>Markadex Cards</b></a>
   <nav class="tabs" aria-label="Project views">
     <a href="#learn" data-v="learn">Learn the stats</a>
     <a href="#build" data-v="build">Build your cards</a>
   </nav>
   <div class="user" id="userBox" hidden><span class="saveState" id="saveState" role="status"></span><b id="userName"></b><button type="button" class="btn quiet" id="signOut">Sign out</button></div>
 </header>
-<div class="gate" id="gate" hidden><div class="gateIn"><svg width="56" height="56" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#161b24" stroke-width="1.5"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="1.2"/></svg><h1>Market Dex Cards</h1><p>Sign in with your school Google account. Your cards save to your account, so you can pick up on any laptop.</p><button type="button" class="gBtn" id="gateBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.7 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="gateMsg" id="gateMsg" role="alert"></p></div></div>
+<div class="gate" id="gate" hidden><div class="gateIn"><svg width="56" height="56" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#161b24" stroke-width="1.5"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="1.2"/></svg><h1>Markadex Cards</h1><p>Sign in with your school Google account. Your cards save to your account, so you can pick up on any laptop.</p><button type="button" class="gBtn" id="gateBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.7 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="gateMsg" id="gateMsg" role="alert"></p></div></div>
 
 <style>
 .anatomy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px 48px;align-items:center;margin-bottom:40px}
@@ -1142,13 +1142,13 @@ async function makePDF(){
   await ensureImgs();
   const {jsPDF}=window.jspdf,L=LAYOUT,{x1,x2,y}=slots(),B=L.bleed;
   const pdf=new jsPDF({unit:'in',format:'letter',orientation:'portrait',compress:true});
-  pdf.setProperties({title:`Market Dex Cards - ${S.who||'student'}`});
+  pdf.setProperties({title:`Markadex Cards - ${S.who||'student'}`});
   const marks=x=>{pdf.setDrawColor(130);pdf.setLineWidth(.008);const o=B+.06,l=.22;
     [[x,y],[x+L.cw,y],[x,y+L.ch],[x+L.cw,y+L.ch]].forEach(([cx,cy],i)=>{const sx=i%2?1:-1,sy=i<2?-1:1;pdf.line(cx+sx*o,cy,cx+sx*(o+l),cy);pdf.line(cx,cy+sy*o,cx,cy+sy*(o+l))})};
   const put=(kind,side,x)=>{const cv=bleed(cardCanvas(kind,side));pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',x-B,y-B,L.cw+2*B,L.ch+2*B,undefined,'FAST');marks(x);
     pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(90);pdf.text(`${kind==='boss'?'Boss Card':'Real Product Card'} (${side})`,x+L.cw/2,y+L.ch+B+.42,{align:'center'})};
   const head=(t1,t2)=>{pdf.setTextColor(20);pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.text(t1,L.pageW/2,.75,{align:'center'});pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(70);t2.forEach((t,i)=>pdf.text(t,L.pageW/2,1.05+i*.2,{align:'center'}))};
-  head(`Market Dex Cards: ${S.who||'your name'}`,['Print double-sided. Choose "Flip on long edge" and "Actual size (100%)".','Cut on the gray corner marks.']);
+  head(`Markadex Cards: ${S.who||'your name'}`,['Print double-sided. Choose "Flip on long edge" and "Actual size (100%)".','Cut on the gray corner marks.']);
   put('real','front',x1);put('boss','front',x2);
   pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Page 1 of 2: fronts',L.pageW/2,L.pageH-.5,{align:'center'});
   pdf.addPage();
@@ -1162,7 +1162,7 @@ async function downloadPDF(btn){
   const label=btn?.textContent;let shownAt=0;
   if(btn)btn.disabled=true;
   const pend=setTimeout(()=>{if(btn){btn.textContent='Building PDF…';shownAt=performance.now()}},300);
-  try{const pdf=await makePDF();if(pdf){pdf.save(`${safe(S.who)} - Market Dex Cards.pdf`);toast('PDF downloaded. Print double-sided, flip on long edge, actual size.')}}
+  try{const pdf=await makePDF();if(pdf){pdf.save(`${safe(S.who)} - Markadex Cards.pdf`);toast('PDF downloaded. Print double-sided, flip on long edge, actual size.')}}
   catch(err){console.error(err);toast('The PDF did not build. Refresh the page and try again.',true)}
   finally{clearTimeout(pend);if(shownAt){const left=500-(performance.now()-shownAt);if(left>0)await new Promise(r=>setTimeout(r,left))}if(btn){btn.textContent=label;btn.disabled=false}}
 }
@@ -1189,7 +1189,7 @@ const CHK='<svg viewBox="0 0 16 16"><path d="M3.2 8.6l3 3 6.6-7.2" fill="none" s
 $('#steps').innerHTML=PHASES.map(p=>`<li data-phase="${p.n}"><button type="button" style="--ph:${p.c};--pt:${p.t}"><span class="k"><i>${p.n}</i>${p.name}<em aria-label="done">${CHK}</em></span><p>${p.tl}</p></button></li>`).join('');
 $('#steps').addEventListener('click',e=>{const li=e.target.closest('[data-phase]');if(!li)return;const el=$('#phase-'+li.dataset.phase);if(el)el.scrollIntoView({behavior:reduce.matches?'auto':'smooth',block:'start'})});
 const GURL=window.MD_CONFIG&&MD_CONFIG.planningGuideUrl;
-$('#guideLine').innerHTML=GURL?`Plan first in your <a href="${esc(GURL)}" target="_blank" rel="noopener">Market Dex Planning Guide</a>. Each phase here matches its color there.`:'Plan first in your Market Dex Planning Guide. Each phase here matches its color there.';
+$('#guideLine').innerHTML=GURL?`Plan first in your <a href="${esc(GURL)}" target="_blank" rel="noopener">Markadex Planning Guide</a>. Each phase here matches its color there.`:'Plan first in your Markadex Planning Guide. Each phase here matches its color there.';
 try{const t=localStorage.getItem('md.tldr');$('#tldr').open=t!=='closed'}catch(e){$('#tldr').open=true}
 $('#tldr').addEventListener('toggle',()=>{try{localStorage.setItem('md.tldr',$('#tldr').open?'open':'closed')}catch(e){}});
 function renderSteps(){
@@ -1219,6 +1219,7 @@ window.MD={cloud:CLOUD,get state(){return S},setKey(k){KEY=k},
   ready(){document.documentElement.classList.remove('gated');$('#gate').hidden=true},
   gate(msg){document.documentElement.classList.add('gated');$('#gate').hidden=false;$('#gateMsg').textContent=msg||''},
   persistNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},
+  progress(){const o={};for(const k of ['real','boss'])o[k]=filled(S.cards[k],k,false).map(Boolean);return o},
   onSave:null,onTurnIn:null,snapshot,renders,makePDF,toast,slots,LAYOUT};
 Promise.all(['16px "Press Start 2P"','900 40px Archivo','italic 600 22px Archivo'].map(f=>Promise.resolve(document.fonts?.load?.(f)).catch(()=>{}))).then(()=>{for(const k in ART)delete ART[k];for(const k in XART)delete XART[k];drawNow();const v=location.hash.slice(1);if(v==='learn'){renderLearn();renderPractice()}});
 }

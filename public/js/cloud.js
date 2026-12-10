@@ -81,7 +81,7 @@ function start() {
         writes.push(img ? setDoc(ref, { uid, kind: k, data: img, updatedAt: serverTimestamp() }) : deleteDoc(ref));
       }
     }
-    writes.push(setDoc(doc(db, 'users', uid), { uid, email: user.email, displayName: user.displayName || '', state: clean, updatedAt: serverTimestamp() }));
+    writes.push(setDoc(doc(db, 'users', uid), { uid, email: user.email, displayName: user.displayName || '', state: clean, progress: MD.progress(), updatedAt: serverTimestamp() }));
     photoKeys.forEach(([k, img]) => { sent[k] = img; });
     try { await Promise.all(writes); if (!pending) setState('Saved'); }
     catch (e) {

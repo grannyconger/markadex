@@ -31,6 +31,7 @@ function start() {
   let subs = [], grades = {}, users = [], open = null;
 
   $('#key').value = localStorage.getItem('md.teacher.key') || '';
+  if (!$('#key').value) $('#settings').open = true;
   $('#model').value = localStorage.getItem('md.teacher.model') || C.gradingModel || 'claude-sonnet-5-5';
   $('#saveKey').onclick = () => { localStorage.setItem('md.teacher.key', $('#key').value.trim()); localStorage.setItem('md.teacher.model', $('#model').value.trim()); prog('Saved.'); };
   $('#signIn').onclick = () => signInWithPopup(auth, provider).catch(e => { if (e.code !== 'auth/popup-closed-by-user') $('#gateMsg').textContent = 'Sign-in did not work. Try again.'; });
@@ -65,23 +66,58 @@ function start() {
   }
   const sum = a => a.reduce((t, x) => t + (x ? 1 : 0), 0);
 
-  function render() {
-    const fresh = subs.filter(needs).length;
-    $('#count').textContent = `${subs.length} turned in. ${fresh} need grading.`;
-    $('#gradeBtn').textContent = fresh ? `Grade new turn-ins (${fresh})` : 'Grade new turn-ins';
-    $('#gradeBtn').disabled = !fresh;
-    $('#rows').innerHTML = subs.map(s => {
-      const g = grades[s.uid], r = final(g, 'real'), b = final(g, 'boss');
-      const dots = a => `<span class="dots">${Array.from({ length: 10 }, (_, i) => `<i class="${a[i] ? 'y' : ''}"></i>`).join('')}</span><span class="num">${g ? sum(a) : '-'}</span>`;
-      const st = g && g.error ? '<span class="pill err">Error</span>' : needs(s) ? `<span class="pill new">${g ? 'Changed' : 'New'}</span>` : '<span class="pill ok">Graded</span>';
-      return `<tr data-uid="${esc(s.uid)}" tabindex="0"><td class="who"><b>${esc(name(s))}</b><span>${esc(s.email)}</span></td><td>${esc(when(s.submittedAt))}${s.v > 1 ? ` <span style="color:var(--soft)">(v${s.v})</span>` : ''}</td><td>${dots(r)}</td><td>${dots(b)}</td><td class="n num" style="font-size:22px">${g ? sum(r) + sum(b) : '-'}<span style="font-size:14px;color:var(--soft)">/20</span></td><td>${st}</td></tr>`;
-    }).join('');
-    const done = new Set(subs.map(s => s.uid));
-    const not = users.filter(u => !done.has(u.uid)).map(u => u.displayName || u.email);
-    $('#missing').innerHTML = not.length ? `<b>Signed in but not turned in (${not.length}):</b> ${not.map(esc).join(', ')}` : '';
+  let filter = 'all';
+  document.querySelector('.seg').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  });
+
+  // One row per student: everyone who has signed in, plus anyone who turned in.
+  function roster() {
+    const by = new Map();
+    users.forEach(u => by.set(u.uid, { uid: u.uid, user: u, sub: null }));
+    subs.forEach(s => { const r = by.get(s.uid) || { uid: s.uid, user: null, sub: null }; r.sub = s; by.set(s.uid, r); });
+    const label = r => (r.sub && name(r.sub)) || (r.user && (r.user.displayName || r.user.email)) || '';
+    return [...by.values()].map(r => ({ ...r, label: label(r), email: (r.user && r.user.email) || (r.sub && r.sub.email) || '' }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }
-  $('#rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-uid]'); if (tr) show(subs.find(s => s.uid === tr.dataset.uid)); });
-  $('#rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-uid]'); if (tr) show(subs.find(s => s.uid === tr.dataset.uid)); } });
+  function filledOf(r) {
+    const p = r.user && r.user.progress, sn = r.sub && r.sub.snapshot;
+    return k => (p && p[k]) || (sn && sn.filled && sn.filled[k]) || [];
+  }
+  function lineScore(r) {
+    const f = filledOf(r);
+    return `<div class="ls" aria-label="Real ${sum(f('real'))} of 10 filled, Boss ${sum(f('boss'))} of 10 filled">${KINDS.map(([k]) => {
+      const a = f(k);
+      return `<span aria-hidden="true">${k === 'real' ? 'Real' : 'Boss'}</span>${Array.from({ length: 10 }, (_, i) => `<i class="${a[i] ? 'y' : ''}"></i>`).join('')}<span class="c" aria-hidden="true">${sum(a)}</span>`;
+    }).join('')}</div>`;
+  }
+  function status(r) {
+    const s = r.sub, g = s && grades[s.uid];
+    if (!s) return `<div class="st"><i></i><div>Still working<small>${r.user && r.user.updatedAt ? 'Saved ' + esc(when(r.user.updatedAt)) : 'Not saved yet'}</small></div></div>`;
+    const t = esc(when(s.submittedAt)) + (s.v > 1 ? `, version ${s.v}` : '');
+    if (g && g.error) return `<div class="st err"><i></i><div>Grading failed<small>${esc(g.error.slice(0, 80))}</small></div></div>`;
+    if (needs(s)) return `<div class="st turned"><i></i><div>${g ? 'Changed, grade again' : 'Turned in, not graded'}<small>${t}</small></div></div>`;
+    return `<div class="st graded"><i></i><div>Graded<small>Turned in ${t}</small></div></div>`;
+  }
+
+  function render() {
+    const all = roster(), turned = all.filter(r => r.sub).length, fresh = subs.filter(needs).length;
+    $('#count').innerHTML = all.length
+      ? `<span class="num">${all.length}</span> students have started. <span class="num">${turned}</span> turned in${fresh ? `, <span class="num">${fresh}</span> to grade` : ''}.`
+      : 'No students have signed in yet.';
+    $('#gradeBtn').textContent = fresh ? `Grade ${fresh} turn-in${fresh > 1 ? 's' : ''}` : 'Grade turn-ins';
+    $('#gradeBtn').disabled = !fresh;
+    const rows = all.filter(r => filter === 'all' || (filter === 'turned' ? r.sub : !r.sub));
+    $('#rows').innerHTML = rows.length ? rows.map(r => {
+      const g = r.sub && grades[r.uid], tot = g && !g.error ? sum(final(g, 'real')) + sum(final(g, 'boss')) : null;
+      return `<tr data-uid="${esc(r.uid)}" tabindex="${r.sub ? 0 : -1}"><td class="who"><b>${esc(r.label)}</b><span>${esc(r.email)}</span></td><td>${lineScore(r)}</td><td class="n">${tot === null ? '<span style="color:var(--soft)">-</span>' : `<span class="num score">${tot}<small>/20</small></span>`}</td><td>${status(r)}</td></tr>`;
+    }).join('') : `<tr><td colspan="4" class="empty">${filter === 'turned' ? 'Nobody has turned in yet.' : filter === 'working' ? 'Everyone has turned in.' : 'Students show up here after they sign in.'}</td></tr>`;
+  }
+  $('#rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
+  $('#rows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
 
   async function show(s) {
     open = s;
@@ -90,7 +126,12 @@ function start() {
     if (!$('#detail').open) $('#detail').showModal();
     const rs = await getDocs(collection(db, 'submissions', s.uid, 'renders')), R = {};
     rs.docs.forEach(d => { R[d.id] = d.data().data; });
-    $('#dImgs').innerHTML = ['real-front', 'real-back', 'boss-front', 'boss-back'].map(k => R[k] ? `<img src="${R[k]}" alt="${k.replace('-', ' ')}">` : '').join('');
+    const box = $('#dImgs'); box.textContent = '';
+    for (const k of ['real-front', 'real-back', 'boss-front', 'boss-back']) {
+      if (typeof R[k] !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(R[k])) continue;
+      const im = new Image(); im.src = R[k]; im.alt = k.replace('-', ' '); box.appendChild(im);
+    }
+    if (!box.children.length) box.innerHTML = '<p>No card images in this turn-in.</p>';
     drawCols();
   }
   function drawCols() {
@@ -114,7 +155,7 @@ function start() {
 
   async function gradeMany(list) {
     const key = $('#key').value.trim() || localStorage.getItem('md.teacher.key');
-    if (!key) { prog('Add your Anthropic API key first.'); $('#key').focus(); return; }
+    if (!key) { prog('Add your Anthropic API key first.'); $('#settings').open = true; $('#key').focus(); return; }
     let done = 0; $('#gradeBtn').disabled = true;
     const queue = list.slice();
     const worker = async () => { while (queue.length) { const s = queue.shift(); prog(`Grading ${done + 1} of ${list.length}...`); await gradeOne(s, key); done++; } };
@@ -185,6 +226,6 @@ Reply with JSON only, no other text, in exactly this shape:
       return [name(s), s.email, when(s.submittedAt), s.v || 1, g ? sum(r) : '', g ? sum(b) : '', g ? sum(r) + sum(b) : '', ...r.map(Number), ...b.map(Number)];
     });
     const text = [head, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'Market Dex grades.csv'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'Markadex grades.csv'; a.click();
   }
 }

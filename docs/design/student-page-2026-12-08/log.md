@@ -1,4 +1,4 @@
-# Market Dex Cards student page: design log (2026-12-08)
+# Markadex Cards student page: design log (2026-12-08)
 
 ## Direction
 Explored 3 rough directions at the real classroom viewport (1366x657): A ballpark scoreboard, B print proof, C collector binder (design/dirs/compare.png).

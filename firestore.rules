@@ -1,5 +1,5 @@
 rules_version = '2';
-// Market Dex Cards security rules.
+// Markadex Cards security rules.
 // EDIT the two lists below so they match config.js (allowedDomains and teacherEmails).
 service cloud.firestore {
   match /databases/{database}/documents {

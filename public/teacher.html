@@ -4,95 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Market Dex Cards: Teacher</title>
+<title>Markadex Cards: Teacher</title>
 <script src="config.js"></script>
 <script type="module" src="js/teacher.js"></script>
 <style>
 @font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo.woff2) format("woff2")}
-:root{color-scheme:light;--paper:#fff;--surface:#f4f6f8;--surface-2:#e9edf1;--line:#dce0e6;--edge:#848d9a;--soft:#525b68;--ink:#161b24;--red:#cf2a26;--red-2:#b5221f;--ok:#17734f;--warn:#9a5300;--field:#1c4a3a;--plate:#eef5f1;--out:cubic-bezier(0.32,0.72,0,1)}
+:root{color-scheme:light;--paper:#fff;--surface:#f4f6f8;--surface-2:#e9edf1;--line:#dce0e6;--edge:#848d9a;--soft:#525b68;--ink:#161b24;--red:#cf2a26;--red-2:#b5221f;--ok:#17734f;--warn:#9a5300;--field:#1c4a3a;--out:cubic-bezier(0.32,0.72,0,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;text-wrap:balance}p{margin:0}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .num{font-stretch:72%;font-weight:850;font-variant-numeric:tabular-nums}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--edge);background:var(--surface);font-weight:650;cursor:pointer;white-space:nowrap;transition:transform 150ms var(--out),background-color 150ms ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--edge);background:var(--paper);font-weight:600;cursor:pointer;white-space:nowrap;transition:transform 150ms var(--out),background-color 150ms ease}
 .btn:active:not(:disabled){transform:scale(.97)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.go{background:var(--red);border-color:var(--red);color:#fff}
-.btn.quiet{border-color:transparent;background:none;color:var(--soft)}
-@media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:var(--surface-2)}.btn.go:hover:not(:disabled){background:var(--red-2)}}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(3vw,16px);min-height:64px;border-bottom:1px solid var(--line)}
-.top h1{font-size:28px;font-weight:850;font-stretch:72%}
-.top span{color:var(--soft);font-size:14px}
-main{max-width:1280px;margin:0 auto;padding:24px max(3vw,16px) 64px}
+.link{all:unset;cursor:pointer;color:var(--soft);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 4px}
+.link:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+@media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:var(--surface)}.btn.go:hover:not(:disabled){background:var(--red-2)}.link:hover{color:var(--ink)}}
+
+.top{display:flex;align-items:center;gap:12px;padding:0 max(3vw,16px);min-height:64px;border-bottom:1px solid var(--line)}
+.top b{font-size:24px;font-weight:850;font-stretch:72%;white-space:nowrap}@media(max-width:600px){#me{display:none}}
+.top .role{color:var(--soft);font-weight:600;margin-right:auto}
+.top #me{color:var(--soft);font-size:14px}
+main{max-width:1280px;margin:0 auto;padding:28px max(3vw,16px) 64px}
+
 .gate{display:grid;place-items:center;min-height:60vh;text-align:center}
 .gate div{display:flex;flex-direction:column;gap:14px;align-items:center;max-width:420px}
 .gate p{color:var(--soft)}
-.msg{min-height:21px;font-weight:650;color:var(--warn)}
-.settings{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:12px 16px;align-items:end;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:20px}
+.msg{min-height:21px;font-weight:600;color:var(--warn)}
+
+/* the class at a glance: one sentence, numbers carry it */
+.sum{font-size:22px;line-height:1.3;max-width:52ch}
+.sum .num{font-size:40px;vertical-align:-4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:24px 0 8px}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--surface);margin-right:auto}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;border-radius:9px;font-weight:600;font-size:15px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.06)}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.prog{font-weight:600;color:var(--ok);min-height:24px;margin:0 0 8px}
+
+details.settings{margin:0 0 16px}
+details.settings summary{cursor:pointer;color:var(--soft);font-weight:600;width:max-content;padding:4px 0}
+details.settings[open] summary{color:var(--ink)}
+.setGrid{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:12px 16px;align-items:end;margin-top:12px;max-width:820px}
 .f{display:flex;flex-direction:column;gap:6px}
-.f label{font-weight:650;font-size:15px}
-.f small{color:var(--soft);font-size:13px}
+.f label{font-weight:600;font-size:15px}
+.note{grid-column:1/-1;color:var(--soft);font-size:14px;margin-top:-4px}
 input[type=password],input[type=text]{min-height:44px;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;background:var(--paper);width:100%}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
-.bar .count{margin-right:auto;color:var(--soft)}
-.prog{font-weight:650;color:var(--ok)}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:750;padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tbody tr{cursor:pointer;transition:background-color 150ms ease}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--soft);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th.n,td.n{text-align:right}
+tbody tr{cursor:pointer}
 @media (hover:hover) and (pointer:fine){tbody tr:hover{background:var(--surface)}}
-.who b{display:block}.who span{font-size:13px;color:var(--soft)}
-.dots{display:inline-grid;grid-template-columns:repeat(10,10px);gap:3px;vertical-align:middle;margin-right:8px}
-.dots i{width:10px;height:10px;border-radius:3px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
-.dots i.y{background:var(--ok);box-shadow:none}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700}
-.pill.new{background:#fff1d6;color:var(--warn)}.pill.ok{background:#e3f4ec;color:var(--ok)}.pill.err{background:#fde4e3;color:var(--red)}
-.missing{margin-top:24px;font-size:14px;color:var(--soft)}
-.missing b{color:var(--ink)}
+tbody tr:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.who b{display:block;font-weight:600}.who span{font-size:14px;color:var(--soft)}
+
+/* signature: the same Real-over-Boss line score students see */
+.ls{display:grid;grid-template-columns:38px repeat(10,20px) 30px;gap:3px 3px;align-items:center;font-size:13px;color:var(--soft)}
+.ls i{height:18px;border-radius:3px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.ls i.y{background:var(--field);box-shadow:none}
+.ls .c{text-align:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.score{font-size:26px}.score small{font-size:14px;color:var(--soft);font-weight:500;font-stretch:100%}
+.st{display:flex;align-items:baseline;gap:8px;line-height:1.35}
+.st i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--edge);transform:translateY(-1px)}
+.st.turned i{background:var(--warn)}.st.graded i{background:var(--ok)}.st.err i{background:var(--red)}
+.st small{display:block;color:var(--soft);font-size:14px}
+.empty{padding:40px 12px;color:var(--soft)}
+
 dialog{border:0;border-radius:18px;padding:0;width:min(1180px,calc(100vw - 24px));max-width:none;max-height:calc(100svh - 24px);overflow:auto;box-shadow:0 2px 2px rgb(0 0 0/.1),0 8px 8px rgb(0 0 0/.1),0 32px 32px rgb(0 0 0/.15)}
 dialog::backdrop{background:rgb(10 13 18/.72)}
-.dIn{padding:20px}
-.dHead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.dHead h2{font-size:24px;font-weight:850;font-stretch:80%;margin-right:auto}
-.imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.dIn{padding:20px 24px 24px}
+.dHead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.dHead h2{font-size:28px;font-weight:850;font-stretch:80%;margin-right:auto}
+.imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
 .imgs img{width:100%;border-radius:10px;display:block;outline:1px solid rgb(0 0 0/.1);outline-offset:-1px}
-.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.cols h3{font-size:18px;margin-bottom:6px}
-.v{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
-.v button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:850;background:var(--surface-2);color:var(--soft)}
-.v button.y{background:var(--ok);color:#fff}
+.imgs p{color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.cols h3{font-size:18px;font-weight:600;margin-bottom:4px}
+.v{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0}
+.v button{all:unset;position:relative;cursor:pointer;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:850;background:var(--surface-2);color:var(--soft)}
+.v button::before{content:"";position:absolute;inset:-6px}
+.v button.y{background:var(--field);color:#fff}
+.v button:disabled{cursor:default}
 .v button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.v b{font-size:15px}.v p{font-size:14px;color:var(--soft)}
-.v em{font-style:normal;font-size:12px;font-weight:700;color:var(--warn);margin-left:6px}
-@media(max-width:800px){.settings{grid-template-columns:minmax(0,1fr)}.imgs{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+.v b{font-weight:600}.v p{font-size:15px;color:var(--soft)}
+.v em{font-style:normal;font-size:14px;font-weight:600;color:var(--warn);margin-left:8px}
+@media(max-width:860px){.setGrid{grid-template-columns:minmax(0,1fr)}.imgs{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}
+  thead{display:none}table,tbody,tr,td{display:block}tr{padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:6px 4px}td.n{text-align:left}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header class="top"><h1>Market Dex Cards: Teacher</h1><span id="me"></span></header>
+<header class="top"><b>Markadex Cards</b><span class="role">Teacher</span><span id="me"></span></header>
 <main>
-  <section class="gate" id="gate"><div><h2>Teacher sign-in</h2><p>Sign in with your teacher Google account to see turned-in cards and AI scores.</p><button type="button" class="btn go" id="signIn">Sign in with Google</button><p class="msg" id="gateMsg" role="alert"></p></div></section>
+  <section class="gate" id="gate"><div><h1>Sign in to see your class</h1><p>Use your teacher Google account.</p><button type="button" class="btn go" id="signIn">Sign in with Google</button><p class="msg" id="gateMsg" role="alert"></p></div></section>
   <section id="app" hidden>
-    <div class="settings">
-      <div class="f"><label for="key">Anthropic API key</label><input type="password" id="key" autocomplete="off" placeholder="sk-ant-..."><small>Saved in this browser only. It never goes to Firebase or to students.</small></div>
-      <div class="f"><label for="model">Model</label><input type="text" id="model"></div>
-      <button type="button" class="btn" id="saveKey">Save</button>
-    </div>
+    <h1 class="sum" id="count">Loading your class...</h1>
     <div class="bar">
-      <p class="count" id="count"></p>
-      <span class="prog" id="prog" role="status"></span>
-      <button type="button" class="btn go" id="gradeBtn">Grade new turn-ins</button>
-      <button type="button" class="btn" id="csvBtn">Export CSV</button>
-      <button type="button" class="btn quiet" id="refresh">Refresh</button>
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-f="all" aria-pressed="true">Everyone</button>
+        <button type="button" data-f="working" aria-pressed="false">Still working</button>
+        <button type="button" data-f="turned" aria-pressed="false">Turned in</button>
+      </div>
+      <button type="button" class="link" id="refresh">Refresh</button>
+      <button type="button" class="btn" id="csvBtn">Export grades</button>
+      <button type="button" class="btn go" id="gradeBtn">Grade turn-ins</button>
     </div>
-    <table><thead><tr><th>Student</th><th>Turned in</th><th>Real</th><th>Boss</th><th class="n">Total</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
-    <p class="missing" id="missing"></p>
+    <p class="prog" id="prog" role="status"></p>
+    <details class="settings" id="settings">
+      <summary>Grading settings</summary>
+      <div class="setGrid">
+        <div class="f"><label for="key">Anthropic API key</label><input type="password" id="key" autocomplete="off" placeholder="sk-ant-..."></div>
+        <div class="f"><label for="model">Model</label><input type="text" id="model"></div>
+        <button type="button" class="btn" id="saveKey">Save</button>
+        <small class="note">Saved in this browser only. Students never see it.</small>
+      </div>
+    </details>
+    <table><thead><tr><th>Student</th><th>Slots filled</th><th class="n">Score</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
   </section>
 </main>
-<dialog id="detail"><div class="dIn">
+<dialog id="detail" aria-labelledby="dName"><div class="dIn">
   <div class="dHead"><h2 id="dName"></h2><button type="button" class="btn" id="regrade">Grade again</button><button type="button" class="btn" id="dClose">Close</button></div>
   <div class="imgs" id="dImgs"></div>
   <div class="cols" id="dCols"></div>
