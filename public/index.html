@@ -20,7 +20,7 @@
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/press-start-2p.woff2) format("woff2")}
 :root{color-scheme:light dark;
 --paper:light-dark(#ffffff,#14171d);--surface:light-dark(#f4f6f8,#1b1f27);--surface-2:light-dark(#e9edf1,#252a34);
---line:light-dark(#dce0e6,#2c323d);--edge:light-dark(#848d9a,#78818f);--soft:light-dark(#525b68,#b4bcc7);--ink:light-dark(#161b24,#eef1f5);
+--line:light-dark(#dce0e6,#2c323d);--edge:light-dark(#848d9a,#78818f);--soft:light-dark(#525b68,#c6ced9);--ink:light-dark(#161b24,#eef1f5);
 --red:#cf2a26;--red-2:#b5221f;--field:#1c4a3a;--field-2:#133629;--plate:#eef5f1;--field-ink:#eef5f1;--field-soft:#b9d3c6;
 --star:light-dark(#e0a100,#f2b81c);--star-off:light-dark(#a9b0ba,#7d8594);--ok:light-dark(#17734f,#5fcf9c);--warn:light-dark(#9a5300,#f0a24a);
 --tint:light-dark(rgb(22 27 36/.05),rgb(238 241 245/.07));
@@ -42,6 +42,7 @@ button,input,textarea{font:inherit;color:inherit}
 .btn.go{background:var(--red);border-color:var(--red);color:#fff}
 .btn.quiet{border-color:transparent;background:none;color:var(--soft);padding-inline:10px}
 @media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:var(--surface-2)}.btn.go:hover:not(:disabled){background:var(--red-2)}.btn.quiet:hover:not(:disabled){color:var(--ink);background:var(--tint)}}
+::placeholder{color:var(--edge);opacity:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -916,7 +917,7 @@ function filled(c,k,ex){
 const CARDS=[['real','Real'],['boss','Boss']];
 $('#ls').innerHTML='<span aria-hidden="true"></span>'+SLOTS.map(s2=>`<span class="h" aria-hidden="true" style="--pt:${phaseOf(s2.n).t}"><i style="background:${phaseOf(s2.n).c}"></i>${s2.n}</span>`).join('')+'<span class="h hf" aria-hidden="true">Filled</span>'+CARDS.map(([k,lab])=>`<span class="rl" data-card="${k}">${lab}</span>`+SLOTS.map(s2=>`<button type="button" data-card="${k}" data-jump="${s2.n}"><span class="well"><span class="plate">${CHECK}</span></span></button>`).join('')+`<span class="tot num" id="tot-${k}" data-card="${k}">0</span>`).join('');
 const last={real:null,boss:null};
-const swing=pl=>pl.animate([{transform:'rotateX(-100deg)',opacity:0},{transform:'rotateX(-100deg)',opacity:1,offset:.06},{transform:'rotateX(24deg)',offset:.46},{transform:'rotateX(-10deg)',offset:.7},{transform:'rotateX(4deg)',offset:.86},{transform:'rotateX(0deg)',opacity:1}],{duration:600,easing:'ease-in-out'});
+const swing=pl=>pl.animate([{transform:'rotateX(-100deg)',opacity:0},{transform:'rotateX(-100deg)',opacity:1,offset:.06},{transform:'rotateX(24deg)',offset:.46},{transform:'rotateX(-10deg)',offset:.7},{transform:'rotateX(4deg)',offset:.86},{transform:'rotateX(0deg)',opacity:1}],{duration:600,easing:'cubic-bezier(0.77,0,0.175,1)'});
 function checklist(animate){
   const flShown=filled(cur(),S.active,showEx);
   document.querySelectorAll('#form .slot[data-slot]').forEach(fs=>fs.classList.toggle('done',flShown[fs.dataset.slot-1]));
@@ -1157,10 +1158,13 @@ async function makePDF(){
   return pdf;
 }
 async function downloadPDF(btn){
+  if(btn?.disabled)return;
+  const label=btn?.textContent;let shownAt=0;
   if(btn)btn.disabled=true;
+  const pend=setTimeout(()=>{if(btn){btn.textContent='Building PDF…';shownAt=performance.now()}},300);
   try{const pdf=await makePDF();if(pdf){pdf.save(`${safe(S.who)} - Market Dex Cards.pdf`);toast('PDF downloaded. Print double-sided, flip on long edge, actual size.')}}
   catch(err){console.error(err);toast('The PDF did not build. Refresh the page and try again.',true)}
-  finally{if(btn)btn.disabled=false}
+  finally{clearTimeout(pend);if(shownAt){const left=500-(performance.now()-shownAt);if(left>0)await new Promise(r=>setTimeout(r,left))}if(btn){btn.textContent=label;btn.disabled=false}}
 }
 ['#pdfBtn','#pdfBtn2'].forEach(id=>$(id).addEventListener('click',e=>downloadPDF(e.currentTarget)));
 /* ---------- turn in ---------- */
