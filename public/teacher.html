@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Market Dex Cards: Teacher</title>
+<script src="config.js"></script>
+<script type="module" src="js/teacher.js"></script>
+<style>
+@font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo.woff2) format("woff2")}
+:root{color-scheme:light;--paper:#fff;--surface:#f4f6f8;--surface-2:#e9edf1;--line:#dce0e6;--edge:#848d9a;--soft:#525b68;--ink:#161b24;--red:#cf2a26;--red-2:#b5221f;--ok:#17734f;--warn:#9a5300;--field:#1c4a3a;--plate:#eef5f1;--out:cubic-bezier(0.32,0.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;text-wrap:balance}p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.num{font-stretch:72%;font-weight:850;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--edge);background:var(--surface);font-weight:650;cursor:pointer;white-space:nowrap;transition:transform 150ms var(--out),background-color 150ms ease}
+.btn:active:not(:disabled){transform:scale(.97)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.btn.quiet{border-color:transparent;background:none;color:var(--soft)}
+@media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:var(--surface-2)}.btn.go:hover:not(:disabled){background:var(--red-2)}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(3vw,16px);min-height:64px;border-bottom:1px solid var(--line)}
+.top h1{font-size:28px;font-weight:850;font-stretch:72%}
+.top span{color:var(--soft);font-size:14px}
+main{max-width:1280px;margin:0 auto;padding:24px max(3vw,16px) 64px}
+.gate{display:grid;place-items:center;min-height:60vh;text-align:center}
+.gate div{display:flex;flex-direction:column;gap:14px;align-items:center;max-width:420px}
+.gate p{color:var(--soft)}
+.msg{min-height:21px;font-weight:650;color:var(--warn)}
+.settings{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:12px 16px;align-items:end;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:20px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-weight:650;font-size:15px}
+.f small{color:var(--soft);font-size:13px}
+input[type=password],input[type=text]{min-height:44px;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;background:var(--paper);width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar .count{margin-right:auto;color:var(--soft)}
+.prog{font-weight:650;color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:750;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer;transition:background-color 150ms ease}
+@media (hover:hover) and (pointer:fine){tbody tr:hover{background:var(--surface)}}
+.who b{display:block}.who span{font-size:13px;color:var(--soft)}
+.dots{display:inline-grid;grid-template-columns:repeat(10,10px);gap:3px;vertical-align:middle;margin-right:8px}
+.dots i{width:10px;height:10px;border-radius:3px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.dots i.y{background:var(--ok);box-shadow:none}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.pill.new{background:#fff1d6;color:var(--warn)}.pill.ok{background:#e3f4ec;color:var(--ok)}.pill.err{background:#fde4e3;color:var(--red)}
+.missing{margin-top:24px;font-size:14px;color:var(--soft)}
+.missing b{color:var(--ink)}
+dialog{border:0;border-radius:18px;padding:0;width:min(1180px,calc(100vw - 24px));max-width:none;max-height:calc(100svh - 24px);overflow:auto;box-shadow:0 2px 2px rgb(0 0 0/.1),0 8px 8px rgb(0 0 0/.1),0 32px 32px rgb(0 0 0/.15)}
+dialog::backdrop{background:rgb(10 13 18/.72)}
+.dIn{padding:20px}
+.dHead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.dHead h2{font-size:24px;font-weight:850;font-stretch:80%;margin-right:auto}
+.imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.imgs img{width:100%;border-radius:10px;display:block;outline:1px solid rgb(0 0 0/.1);outline-offset:-1px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.cols h3{font-size:18px;margin-bottom:6px}
+.v{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.v button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:850;background:var(--surface-2);color:var(--soft)}
+.v button.y{background:var(--ok);color:#fff}
+.v button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.v b{font-size:15px}.v p{font-size:14px;color:var(--soft)}
+.v em{font-style:normal;font-size:12px;font-weight:700;color:var(--warn);margin-left:6px}
+@media(max-width:800px){.settings{grid-template-columns:minmax(0,1fr)}.imgs{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><h1>Market Dex Cards: Teacher</h1><span id="me"></span></header>
+<main>
+  <section class="gate" id="gate"><div><h2>Teacher sign-in</h2><p>Sign in with your teacher Google account to see turned-in cards and AI scores.</p><button type="button" class="btn go" id="signIn">Sign in with Google</button><p class="msg" id="gateMsg" role="alert"></p></div></section>
+  <section id="app" hidden>
+    <div class="settings">
+      <div class="f"><label for="key">Anthropic API key</label><input type="password" id="key" autocomplete="off" placeholder="sk-ant-..."><small>Saved in this browser only. It never goes to Firebase or to students.</small></div>
+      <div class="f"><label for="model">Model</label><input type="text" id="model"></div>
+      <button type="button" class="btn" id="saveKey">Save</button>
+    </div>
+    <div class="bar">
+      <p class="count" id="count"></p>
+      <span class="prog" id="prog" role="status"></span>
+      <button type="button" class="btn go" id="gradeBtn">Grade new turn-ins</button>
+      <button type="button" class="btn" id="csvBtn">Export CSV</button>
+      <button type="button" class="btn quiet" id="refresh">Refresh</button>
+    </div>
+    <table><thead><tr><th>Student</th><th>Turned in</th><th>Real</th><th>Boss</th><th class="n">Total</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="missing" id="missing"></p>
+  </section>
+</main>
+<dialog id="detail"><div class="dIn">
+  <div class="dHead"><h2 id="dName"></h2><button type="button" class="btn" id="regrade">Grade again</button><button type="button" class="btn" id="dClose">Close</button></div>
+  <div class="imgs" id="dImgs"></div>
+  <div class="cols" id="dCols"></div>
+</div></dialog>
+</body>
+</html>

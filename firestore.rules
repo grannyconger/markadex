@@ -1,0 +1,38 @@
+rules_version = '2';
+// Market Dex Cards security rules.
+// EDIT the two lists below so they match config.js (allowedDomains and teacherEmails).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function student() { return signedIn() && request.auth.token.email.lower().matches('.*@greermiddlecollege[.]org$'); }
+    function teacher() { return signedIn() && request.auth.token.email.lower() in ['bweaver@greermiddlecollege.org']; }
+    function mine(uid) { return request.auth.uid == uid; }
+
+    // A student's saved cards (text only, no photos).
+    match /users/{uid} {
+      allow read, write: if student() && mine(uid);
+      allow read: if teacher();
+    }
+    // One photo per card, stored as a small WebP data URL. Doc id: {uid}__real or {uid}__boss
+    match /photos/{id} {
+      allow read, delete: if student() && (id == request.auth.uid + '__real' || id == request.auth.uid + '__boss');
+      allow create, update: if student() && (id == request.auth.uid + '__real' || id == request.auth.uid + '__boss')
+                            && request.resource.data.uid == request.auth.uid
+                            && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+      allow read: if teacher();
+    }
+    // Turned-in cards and their four rendered card images. Students can never read grades.
+    match /submissions/{uid} {
+      allow read: if student() && mine(uid);
+      allow create, update: if student() && mine(uid) && request.resource.data.uid == uid;
+      allow read: if teacher();
+      match /renders/{side} {
+        allow read, write: if student() && mine(uid);
+        allow read: if teacher();
+      }
+    }
+    match /grades/{uid} {
+      allow read, write: if teacher();
+    }
+  }
+}
