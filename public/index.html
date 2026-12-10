@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Markadex Cards</title>
+<script>try{const t=localStorage.getItem('md.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <script src="config.js"></script>
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script type="module" src="js/cloud.js"></script>
@@ -27,6 +28,7 @@
 --shadow:0 1px 1px rgb(0 0 0/.05),0 2px 2px rgb(0 0 0/.05),0 4px 4px rgb(0 0 0/.05),0 8px 8px rgb(0 0 0/.05);
 --out:cubic-bezier(0.32,0.72,0,1);--inout:cubic-bezier(0.77,0,0.175,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.switching *,:root.switching *::before,:root.switching *::after{transition:none!important}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -58,10 +60,17 @@ button,input,textarea{font:inherit;color:inherit}
 .tabs a[aria-current=page]{color:var(--ink)}
 .tabs a[aria-current=page]::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--ink)}
 .tabs a:focus-visible{outline-offset:-4px;border-radius:8px}
+.tools{display:flex;align-items:center;gap:12px;margin-left:auto}
+.themeBtn{all:unset;box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--soft);cursor:pointer;transition:transform 150ms cubic-bezier(0.32,0.72,0,1),color 150ms ease}
+.themeBtn svg{width:22px;height:22px}
+.themeBtn:active{transform:scale(.97)}
+.themeBtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.themeBtn:hover{color:var(--ink);background:var(--surface)}}
+.themeBtn .sun,:root.is-dark .themeBtn .moon{display:none}:root.is-dark .themeBtn .sun{display:block}
 @media (hover:hover) and (pointer:fine){.tabs a:hover{color:var(--ink)}}
 .view{display:none;max-width:1280px;margin:0 auto;padding:24px max(3vw,16px) 64px}
 .view.on{display:block}
-@media(max-width:600px){.tabs a{font-size:15px}.brand{min-height:56px}.brand b{font-size:24px}.tabs{margin:0 calc(-1 * max(3vw,16px));padding:0 max(3vw,16px) 0 6px;width:calc(100% + 2 * max(3vw,16px))}.tabs a{padding:0 8px}.tabs a[aria-current=page]::after{left:8px;right:8px}}
+@media(max-width:600px){.tools{order:2}.tabs{order:3}.tabs a{font-size:15px}.brand{min-height:56px}.brand b{font-size:24px}.tabs{margin:0 calc(-1 * max(3vw,16px));padding:0 max(3vw,16px) 0 6px;width:calc(100% + 2 * max(3vw,16px))}.tabs a{padding:0 8px}.tabs a[aria-current=page]::after{left:8px;right:8px}}
 </style>
 <header class="top">
   <a class="brand" href="#build"><svg class="ball" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#161b24" stroke-width="1.5"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="1.2"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="3.4" stroke-dasharray="1.3 2.3"/></svg><b>Markadex Cards</b></a>
@@ -69,7 +78,8 @@ button,input,textarea{font:inherit;color:inherit}
     <a href="#learn" data-v="learn">Learn the stats</a>
     <a href="#build" data-v="build">Build your cards</a>
   </nav>
-  <div class="user" id="userBox" hidden><span class="saveState" id="saveState" role="status"></span><b id="userName"></b><button type="button" class="btn quiet" id="signOut">Sign out</button></div>
+  <div class="tools"><button type="button" class="themeBtn" id="themeBtn" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <div class="user" id="userBox" hidden><span class="saveState" id="saveState" role="status"></span><b id="userName"></b><button type="button" class="btn quiet" id="signOut">Sign out</button></div></div>
 </header>
 <div class="gate" id="gate" hidden><div class="gateIn"><svg width="56" height="56" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#161b24" stroke-width="1.5"/><path d="M8.6 4.4c4.6 6 4.6 17.2 0 23.2M23.4 4.4c-4.6 6-4.6 17.2 0 23.2" fill="none" stroke="#cf2a26" stroke-width="1.2"/></svg><h1>Markadex Cards</h1><p>Sign in with your school Google account. Your cards save to your account, so you can pick up on any laptop.</p><button type="button" class="gBtn" id="gateBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.7 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button><p class="gateMsg" id="gateMsg" role="alert"></p></div></div>
 
@@ -1201,6 +1211,11 @@ function renderSteps(){
     li.classList.toggle('done',done)});
 }
 
+/* ---------- light / dark ---------- */
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+function syncTheme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':sysDark.matches;r.classList.toggle('is-dark',dark);const l=dark?'Switch to light mode':'Switch to dark mode';$('#themeBtn').setAttribute('aria-label',l);$('#themeBtn').title=l}
+$('#themeBtn').addEventListener('click',()=>{const r=document.documentElement,next=r.classList.contains('is-dark')?'light':'dark';r.classList.add('switching');r.dataset.theme=next;try{localStorage.setItem('md.theme',next)}catch(e){}syncTheme();requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.remove('switching')))});
+sysDark.addEventListener('change',syncTheme);syncTheme();
 /* ---------- routing ---------- */
 let curView=null;
 function route(){
