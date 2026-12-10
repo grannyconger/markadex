@@ -7,7 +7,7 @@ Marketing midterm site. Students sign in with their school Google account, build
 - `public/config.js`: the only settings file
 - `firestore.rules`: who can read and write what
 
-Runs on Firebase's free Spark plan: Hosting, Google sign-in and Firestore. There's no Cloud Storage and no Cloud Functions. Photos are saved as small WebP images inside Firestore. Grading runs from the teacher page with your own API key.
+The site is hosted on GitHub Pages at https://coachw.club/markadex/ (a push to `main` deploys the `public` folder). Sign-in and saving use Firebase's free Spark plan: Google sign-in and Firestore only. There's no Cloud Storage and no Cloud Functions. Photos are saved as small WebP images inside Firestore. Grading runs from the teacher page with your own API key.
 
 Before setup, `config.js` has no Firebase key, so the site runs in **practice mode**: there's no sign-in, and work saves in that browser only.
 
@@ -18,18 +18,18 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 3. **Turn on Google sign-in.** Go to Build > Authentication > Get started > Sign-in method > Google, click Enable, pick your support email and click Save.
 4. **Create the database.** Go to Build > Firestore Database > Create database. Choose Production mode and location `us-east1`.
 5. **Check the two lists.** `allowedDomains` and `teacherEmails` in `config.js` must match the two lists near the top of `firestore.rules`. If students use a different email domain than you, add it in both places.
-6. **Deploy.** In PowerShell, in this folder:
+6. **Allow the site to sign in.** Go to Authentication > Settings > Authorized domains > Add domain, and add `coachw.club`.
+7. **Publish the database rules.** In Terminal, in this folder:
    ```
    npm install -g firebase-tools
    firebase login
    firebase use --add        (pick market-dex-cards)
-   firebase deploy
+   firebase deploy --only firestore:rules
    ```
-   The site goes live at `https://market-dex-cards.web.app`, and the teacher page at `/teacher`.
-7. **Let students in.** Students under 18 may be blocked from new Google sign-ins until your Workspace admin trusts the app. In the Google Admin console, go to Security > API controls > App access control and mark the Firebase OAuth client as Trusted. It's the same step your ICP course site needed.
-8. **Optional custom domain.** Go to Hosting > Add custom domain (for example `marketdex.coachw.club`). Then add that domain under Authentication > Settings > Authorized domains.
-9. **Test as a student.** Use a student test account: sign in, add a photo, reload, and check the work is still there. Then turn in.
-10. **Grade.** Open `/teacher`, sign in, and paste your Anthropic API key (it stays in that browser only). Click **Grade new turn-ins**. Click any row to see the cards and the reasons, and to override a slot.
+8. **Publish the site.** Commit and push to `main`. GitHub Actions deploys `public` to https://coachw.club/markadex/, and the teacher page is at https://coachw.club/markadex/teacher.
+9. **Let students in.** Students under 18 may be blocked from new Google sign-ins until your Workspace admin trusts the app. In the Google Admin console, go to Security > API controls > App access control and mark the Firebase OAuth client as Trusted. It's the same step your ICP course site needed.
+10. **Test as a student.** Use a student test account: sign in, add a photo, reload, and check the work is still there. Then turn in.
+11. **Grade.** Open https://coachw.club/markadex/teacher, sign in, and paste your Anthropic API key (it stays in that browser only). Click **Grade new turn-ins**. Click any row to see the cards and the reasons, and to override a slot.
 
 ## How grading works
 

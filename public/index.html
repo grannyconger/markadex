@@ -7,7 +7,7 @@
 <script src="config.js"></script>
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script type="module" src="js/cloud.js"></script>
-<meta name="claude:search" content="A student workspace for a marketing trading-card project. Students learn ten marketing stats on an annotated card diagram, build the front and back of a Real Product Card and a Boss Card in a live baseball-card editor whose grading checklist is a ballpark scoreboard, save the cards as a PNG, and can battle a partner with Market Event cards. Looks like a baseball card in a plastic sleeve beside a green scoreboard.">
+<meta name="claude:search" content="A student workspace for a marketing trading-card project. Students learn ten marketing stats on an annotated card diagram, build the front and back of a Real Product Card and a Boss Card in a live baseball-card editor whose grading checklist is a ballpark scoreboard, download a print PDF and turn them in. Looks like a baseball card in a plastic sleeve beside a green scoreboard.">
 <style>
 /* VOICE everyday learning tool for 9th and 10th graders, used in class on school laptops
    IDEA a ballpark: the grading checklist is a hand-hung scoreboard, the card sits in a top-loader sleeve
@@ -67,7 +67,6 @@ button,input,textarea{font:inherit;color:inherit}
   <nav class="tabs" aria-label="Project views">
     <a href="#learn" data-v="learn">Learn the stats</a>
     <a href="#build" data-v="build">Build your cards</a>
-    <a href="#battle" data-v="battle">Battle (optional)</a>
   </nav>
   <div class="user" id="userBox" hidden><span class="saveState" id="saveState" role="status"></span><b id="userName"></b><button type="button" class="btn quiet" id="signOut">Sign out</button></div>
 </header>
@@ -473,65 +472,6 @@ html.gated .tabs,html.gated .view,html.gated .user{visibility:hidden}
   </div>
 </section>
 
-<style>
-.arena{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:start}
-.event{position:relative;border-radius:20px;padding:24px 26px 26px;min-height:240px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.event small{font-size:14px;font-weight:750;color:var(--soft)}
-.event h2{font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:850;font-stretch:85%;letter-spacing:-.01em}
-.event .win{margin:0;padding:12px 14px;border-radius:10px;background:var(--field);color:var(--field-ink)}
-.event .wait{margin:0;color:var(--soft)}
-.evBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.round{font-weight:700;margin:18px 0 10px}
-.bsb .ls{grid-template-columns:minmax(0,96px) repeat(10,minmax(0,1fr)) 40px}
-.bsb .rl{text-transform:none;letter-spacing:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bsb .cell{display:grid;place-items:center;height:32px;border-radius:5px;background:var(--field-2);box-shadow:inset 0 2px 3px rgb(0 0 0/.4),inset 0 0 0 1px rgb(255 255 255/.45);font-size:18px;line-height:1;color:var(--field-soft)}
-.bsb .cell.run{background:var(--plate);color:var(--field);box-shadow:0 1px 0 rgb(0 0 0/.35)}
-.bsb .cell.now{box-shadow:inset 0 2px 3px rgb(0 0 0/.4),0 0 0 2px var(--plate)}
-.award{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-.award .btn[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--tint)}
-.names .f{margin-top:0}
-.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:14px}
-.players{display:grid;gap:0}
-.player{border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.player input{font-weight:700}
-.pts{font-size:clamp(48px,6vw,64px);line-height:1}
-.pts small{font-size:16px;font-weight:600;font-stretch:100%;color:var(--soft);margin-left:4px}
-.steps{margin:10px 0 0;padding-left:22px;display:grid;gap:6px}
-.how h3{font-size:20px;font-weight:850;font-stretch:85%}
-.how .hint{margin-top:10px}
-.hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px;padding:14px;border-radius:18px;background:var(--surface)}
-.hand img{width:100%;display:block;border-radius:5.33%/3.81%;box-shadow:var(--shadow)}
-.endRow{margin-top:20px}
-@media(max-width:860px){.arena{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:420px){.bsb .ls{grid-template-columns:minmax(0,64px) repeat(10,minmax(0,1fr)) 28px}}
-</style>
-<section class="view" id="v-battle">
-  <div class="arena">
-    <div>
-      <div class="event" id="event"></div>
-      <div class="evBtns">
-        <button type="button" class="btn go" id="draw">Draw a market event</button>
-        <button type="button" class="btn" id="reveal" disabled>Show which card wins</button>
-      </div>
-      <p class="round" id="round">Round 0 of 10</p>
-      <div class="players" id="score2"></div>
-      <div class="endRow"><button type="button" class="btn quiet" id="newGame">Start a new game</button></div>
-    </div>
-    <div class="how">
-      <h3>How a round works</h3>
-      <ol class="steps">
-        <li>Read the Market Event out loud.</li>
-        <li>Each player picks 1 of their 2 cards to play.</li>
-        <li>Each player says one sentence on why their card wins, using the term the event is about.</li>
-        <li>Your partner decides who wins. A claim only counts if the term is used correctly.</li>
-        <li>The winner gets 1 point. Most points after 10 rounds wins.</li>
-      </ol>
-      <p class="hint">The battle is for practice. Only your cards are graded.</p>
-      <div class="hand" id="hand" aria-label="Your two cards"></div>
-    </div>
-  </div>
-</section>
-
 <dialog class="zoom" id="zoom" aria-label="Big view of your card"><div class="zoomIn"><canvas id="zoomCard" width="750" height="1050" role="img" aria-label="Big view of your card"></canvas><div class="zoomBar"><button type="button" class="btn" id="zoomFlip">Flip to back</button><button type="button" class="btn" id="zoomClose">Close</button></div></div></dialog>
 <dialog class="ed" id="ed" aria-labelledby="edTitle"><div class="edIn">
   <div class="edStage"><canvas id="edCv" width="654" height="690" tabindex="0" role="img" aria-label="Photo crop area. Drag or use arrow keys to move. Plus and minus keys zoom."></canvas><p class="edTip">Drag to move. Scroll or use the slider to zoom.</p></div>
@@ -608,18 +548,6 @@ const resFor=(n,k)=>{const r=RES[n];return r?[...(r.all||[]),...(r[k]||[])]:[]};
 const NAMESTYLES=[['condensed','Tall'],['wide','Wide'],['italic','Fast'],['pixel','Pixel']];
 const RARITY=[['','None'],['rare','Rare'],['legendary','Legendary']];
 const PHOTO0={z:1,x:0,y:0,rot:0,flip:false,b:100,ct:100,s:100,bg:'#ffffff'};
-const EVENTS=[
- ['A video of your product goes viral overnight.','Highest Demand stat'],
- ["A store's bestseller list goes up online.",'Best Secondary data fact'],
- ['A watchdog site exposes fake reviews.','Strongest real Social proof'],
- ['1,000 new look-alikes flood the market.','Best Twist'],
- ['The hype dies down after 2 weeks.','Position: Trend, not Fad'],
- ['A big competitor opens next door.','Most Competition stars or a Sweet spot label'],
- ['The print provider raises the base cost by $5.','Biggest profit per item'],
- ['A customer survey comes back.','Best Primary data fact'],
- ['Parents are doing the holiday shopping this week.','A Who pays row of "a parent buys, the kid uses" or a gift'],
- ['A store wants a product for one very specific group.','Sharpest Niche line and one-sentence customer']
-];
 const EXAMPLES={
  real:{style:'rookie',color:'#7b4ce0',name:'Squishmallows',type:'Trend',typeReason:'people have kept buying them for years, not just weeks',nicheWhat:'squishy plush toys',nicheWho:'teens who collect cute things',problem:'Teens want cute, soft things to collect and show off on their shelves.',gets:'a super-soft plush from a collectible squad',does:'designs new characters every season and ships them to stores',prof:{age:'under 18',loc:'online',budget:'wants a good deal',stage:'student',pays:'buyer is the user'},who:'A 15-year-old who saves up to collect plush and posts shelf photos online.',why:'She is a student on a small budget, so a $15 collectible feels like a treat she can afford.',demandStars:5,dataKind:'Secondary data',demandFact:"a store's bestseller list shows plush in the top 10",socialStars:5,socialEx:'thousands of real reviews and a Bestseller badge',compStars:2,lookalike:'store-brand plush',marketLabel:'Saturated market',twist:'super soft and sold in collectible "squads"',price:'15',baseCost:'',money:'150',special:'Cozy Collect: a soft toy that is fun to collect and show off'},
  boss:{style:'rookie',color:'#13915a',name:'Night Grind Tee',type:'Trend',typeReason:'glow-in-the-dark gear keeps showing up in skate shops every season',nicheWhat:'glow-in-the-dark skate tees',nicheWho:'teens who skate at night',problem:'Teens who skate after dark are hard for drivers to see.',gets:'a black tee with a glow-in-the-dark skate design',does:'a print on demand site prints and ships each shirt when someone orders',prof:{age:'under 18',loc:'Greer/Taylors',budget:'wants a good deal',stage:'student',pays:'buyer is the user'},who:'A 16-year-old in Greer who skates with friends at night after homework.',why:'He skates after dark, so he needs to be seen more than someone who only skates in daylight.',demandStars:4,dataKind:'Primary data',demandFact:'18 of 25 classmates in my survey said they would buy it',socialStars:2,socialEx:'it is a new product, so there are no reviews yet',compStars:4,lookalike:'a plain skate logo tee',marketLabel:'Sweet spot',twist:'the design glows so cars can see you at night',price:'25',baseCost:'12',money:'13',special:'Glow Guard: looks cool and helps you stay seen at night'}
@@ -630,7 +558,7 @@ const blank=kind=>({style:'rookie',color:kind==='real'?'#d42a25':'#2f6fed',nameS
 let KEY='marketdex.v2';
 const CLOUD=!!(window.MD_CONFIG&&window.MD_CONFIG.firebase&&window.MD_CONFIG.firebase.apiKey);
 if(CLOUD){document.documentElement.classList.add('gated');document.getElementById('gate').hidden=false}
-function merge(d){const mk=k=>{const b=blank(k),c=(d&&d.cards&&d.cards[k])||{};return{...b,...c,prof:{...b.prof,...(c.prof||{})},crop:{...PHOTO0,...(c.crop||{})}}};return{who:'',partner:'',signed:false,active:'real',game:null,...(d||{}),cards:{real:mk('real'),boss:mk('boss')}}}
+function merge(d){const mk=k=>{const b=blank(k),c=(d&&d.cards&&d.cards[k])||{};return{...b,...c,prof:{...b.prof,...(c.prof||{})},crop:{...PHOTO0,...(c.crop||{})}}};const o={who:'',partner:'',signed:false,active:'real',...(d||{}),cards:{real:mk('real'),boss:mk('boss')}};delete o.game;return o}
 let S=merge(null);
 if(!CLOUD)try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);S=merge(d)}}catch(e){}
 let showEx=false,saveT,face='front';
@@ -775,7 +703,7 @@ function drawPhoto(g,im,cr,X,Y,W,H){
 }
 function zMin(im,W,H,rot){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,sw=rot%180?ih:iw,sh=rot%180?iw:ih;return Math.min(W/sw,H/sh)/Math.max(W/sw,H/sh)}
 function clampCrop(im,cr,W,H){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,rot=((cr.rot%360)+360)%360,sw=rot%180?ih:iw,sh=rot%180?iw:ih,s=Math.max(W/sw,H/sh)*cr.z,mx=Math.abs(sw*s-W)/2/W,my=Math.abs(sh*s-H)/2/H;cr.x=Math.max(-mx,Math.min(mx,cr.x));cr.y=Math.max(-my,Math.min(my,cr.y));return cr}
-function getImg(src){if(!src)return null;if(imgCache[src])return imgCache[src].complete?imgCache[src]:null;const im=new Image();im.onload=()=>{draw();if(location.hash==='#battle')renderHand()};im.src=src;imgCache[src]=im;return null}
+function getImg(src){if(!src)return null;if(imgCache[src])return imgCache[src].complete?imgCache[src]:null;const im=new Image();im.onload=()=>draw();im.src=src;imgCache[src]=im;return null}
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
 function stretch(g,v){try{g.fontStretch=v||'normal'}catch(e){}}
 function wrap(g,text,maxW,maxLines){
@@ -1268,55 +1196,27 @@ function renderSteps(){
     else done=p.slots.every(n=>f.real[n-1]&&f.boss[n-1]);
     li.classList.toggle('done',done)});
 }
-/* ---------- battle ---------- */
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const newGame=()=>({deck:shuffle(EVENTS.map((_,i)=>i)),round:0,cur:-1,shown:false,p:[{n:'Player 1'},{n:'Player 2'}],w:Array(10).fill(null)});
-if(!S.game||!Array.isArray(S.game.deck))S.game=newGame();
-if(!Array.isArray(S.game.w))S.game.w=Array(10).fill(null);
-const runs=(G,i)=>G.w.filter(x=>x===i).length;
-function renderBattle(){
-  const G=S.game,ev=$('#event');
-  if(G.cur<0)ev.innerHTML='<small>Market Event</small><h2>No event drawn yet</h2><p class="wait">Draw the first event to start round 1. There are 10 events, one per round.</p>';
-  else{const e=EVENTS[G.cur];ev.innerHTML=`<small>Market Event, round ${G.round}</small><h2>${esc(e[0])}</h2>${G.shown?`<p class="win"><b>Card that wins:</b> ${esc(e[1])}</p>`:'<p class="wait">Pick your card, then make your one-sentence case.</p>'}`}
-  const done=G.round>=10&&G.w[9]!==null;
-  $('#draw').disabled=G.round>=10;$('#draw').textContent=G.round>=10?'All 10 rounds played':G.cur<0?'Draw a market event':'Draw the next event';
-  $('#reveal').disabled=G.cur<0||G.shown;
-  const a=runs(G,0),b2=runs(G,1),tie=a===b2,top=a>b2?G.p[0].n:G.p[1].n;
-  $('#round').textContent=done?`Game over. ${tie?'It is a tie.':top+' wins.'}`:G.round?`Round ${G.round} of 10. ${tie?'Tied.':top+' leads.'}`:'Round 0 of 10';
-  const now=G.round-1;
-  const cells=i=>G.w.map((x,k)=>{const cls=x===i?'cell run':'cell'+(k===now&&x===null?' now':'');const t=x===null?'':(x===i?'1':'0');return`<span class="${cls}">${t}</span>`}).join('');
-  $('#score2').innerHTML=`<div class="sb bsb"><div class="sbHead"><h3>Scoreboard</h3></div><div class="ls" role="table" aria-label="Runs by round"><span></span>${Array.from({length:10},(_,k)=>`<span class="h">${k+1}</span>`).join('')}<span class="h">R</span>${G.p.map((p,i)=>`<span class="rl act">${esc(p.n)}</span>${cells(i)}<span class="tot num act">${runs(G,i)}</span>`).join('')}</div></div>
-  <div class="award">${G.p.map((p,i)=>`<button type="button" class="btn" data-pt="${i}" ${G.cur<0?'disabled':''} aria-pressed="${G.w[now]===i}">Give ${esc(p.n)} the point</button>`).join('')}</div>
-  <div class="names">${G.p.map((p,i)=>`<div class="f"><label for="pn${i}">Player ${i+1} name</label><input type="text" id="pn${i}" data-pn="${i}" value="${esc(p.n)}"></div>`).join('')}</div>`;
-}
-$('#draw').addEventListener('click',()=>{const G=S.game;if(G.round>=10)return;G.cur=G.deck[G.round];G.round++;G.shown=false;persist();renderBattle();if(!reduce.matches)$('#event').animate([{transform:'translateY(-6px)',opacity:.4},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(0.32,0.72,0,1)'})});
-$('#reveal').addEventListener('click',()=>{S.game.shown=true;persist();renderBattle()});
-$('#score2').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;const G=S.game;if(G.round<1)return;G.w[G.round-1]=+b.dataset.pt;persist();renderBattle()});
-$('#score2').addEventListener('change',e=>{const i=e.target.dataset.pn;if(i===undefined)return;S.game.p[+i].n=e.target.value.trim()||`Player ${+i+1}`;persist();renderBattle()});
-$('#newGame').addEventListener('click',()=>{const names=S.game.p.map(p=>p.n);S.game=newGame();S.game.p.forEach((p,i)=>p.n=names[i]);persist();renderBattle()});
-function renderHand(){$('#hand').innerHTML='';['real','boss'].forEach(k=>{const im=new Image();im.alt=k==='boss'?'Your Boss Card':'Your Real Product Card';im.src=cardCanvas(k,'front').toDataURL('image/png');$('#hand').appendChild(im)})}
 
 /* ---------- routing ---------- */
 let curView=null;
 function route(){
-  const v=['learn','build','battle'].includes(location.hash.slice(1))?location.hash.slice(1):'build';
+  const v=['learn','build'].includes(location.hash.slice(1))?location.hash.slice(1):'build';
   if(curView&&curView!==v)window.scrollTo(0,0);curView=v;
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  if(v==='battle'){renderBattle();renderHand()}
   if(v==='learn'){renderLearn();renderPractice()}
   if(v==='build')draw();
 }
 window.addEventListener('hashchange',route);
 renderForm();route();
 window.MD={cloud:CLOUD,get state(){return S},setKey(k){KEY=k},
-  load(d){S=merge(d);if(!S.game||!Array.isArray(S.game.deck))S.game=newGame();if(!Array.isArray(S.game.w))S.game.w=Array(10).fill(null);$('#who').value=S.who||'';$('#partner').value=S.partner||'';$('#signed').checked=!!S.signed;if(S.turnedInAt)setTI(`Turned in ${new Date(S.turnedInAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. Changed something? Turn in again.`);for(const k of ['real','boss'])if(S.cards[k].img)getImg(S.cards[k].img);renderForm();route()},
+  load(d){S=merge(d);$('#who').value=S.who||'';$('#partner').value=S.partner||'';$('#signed').checked=!!S.signed;if(S.turnedInAt)setTI(`Turned in ${new Date(S.turnedInAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. Changed something? Turn in again.`);for(const k of ['real','boss'])if(S.cards[k].img)getImg(S.cards[k].img);renderForm();route()},
   setWho(n){if(!S.who&&n){S.who=n;$('#who').value=n;draw()}},
   ready(){document.documentElement.classList.remove('gated');$('#gate').hidden=true},
   gate(msg){document.documentElement.classList.add('gated');$('#gate').hidden=false;$('#gateMsg').textContent=msg||''},
   persistNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},
   onSave:null,onTurnIn:null,snapshot,renders,makePDF,toast,slots,LAYOUT};
-Promise.all(['16px "Press Start 2P"','900 40px Archivo','italic 600 22px Archivo'].map(f=>Promise.resolve(document.fonts?.load?.(f)).catch(()=>{}))).then(()=>{for(const k in ART)delete ART[k];for(const k in XART)delete XART[k];drawNow();const v=location.hash.slice(1);if(v==='battle')renderHand();if(v==='learn'){renderLearn();renderPractice()}});
+Promise.all(['16px "Press Start 2P"','900 40px Archivo','italic 600 22px Archivo'].map(f=>Promise.resolve(document.fonts?.load?.(f)).catch(()=>{}))).then(()=>{for(const k in ART)delete ART[k];for(const k in XART)delete XART[k];drawNow();const v=location.hash.slice(1);if(v==='learn'){renderLearn();renderPractice()}});
 }
 </script>
 </body>
