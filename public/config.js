@@ -3,10 +3,10 @@ window.MD_CONFIG = {
   // Paste the firebaseConfig object from Firebase console > Project settings > Your apps.
   // Leave apiKey empty to run in practice mode (saves only in this browser, no sign-in).
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    appId: ""
+    apiKey: "AIzaSyAZTtQDnHf8UAxmKnyKEmj8iZLoLZFl_50",
+    authDomain: "market-dex-cards.firebaseapp.com",
+    projectId: "market-dex-cards",
+    appId: "1:953684969600:web:235a6ebf723d18a4e2fe65"
   },
   // Only Google accounts from these domains can sign in. Must match firestore.rules.
   allowedDomains: ["greermiddlecollege.org"],
