@@ -462,7 +462,7 @@ html.gated .tabs,html.gated .view,html.gated .user{visibility:hidden}
         <legend><span class="tt">Print, cut, turn in</span><span class="tag">Both cards</span></legend>
         <ol class="printSteps">
           <li><button type="button" class="btn go" id="pdfBtn2">Download print PDF</button></li>
-          <li>Print it <b>double-sided</b>, <b>flip on long edge</b>, at <b>Actual size (100%)</b>.</li>
+          <li>Print it <b>double-sided</b>, <b>flip on short edge</b>, at <b>Actual size (100%)</b>.</li>
           <li>Cut on the gray corner marks. Each back lines up behind its front.</li>
           <li><button type="button" class="btn" id="turnInBtn2">Turn in my cards</button> <span class="tiStatus"></span></li>
         </ol>
@@ -719,11 +719,13 @@ function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
 function stretch(g,v){try{g.fontStretch=v||'normal'}catch(e){}}
 function wrap(g,text,maxW,maxLines){
   const words=String(text).split(/\s+/).filter(Boolean),lines=[];let line='';
-  for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width<=maxW)line=t;else{if(line)lines.push(line);line=w}}
+  const split=w=>{const out=[];let cur='';for(const ch of w){if(cur&&g.measureText(cur+ch).width>maxW){out.push(cur);cur=ch}else cur+=ch}if(cur)out.push(cur);return out};
+  for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width<=maxW){line=t;continue}if(line)lines.push(line);if(g.measureText(w).width<=maxW){line=w;continue}const parts=split(w);line=parts.pop();lines.push(...parts)}
   if(line)lines.push(line);
   if(lines.length>maxLines){lines.length=maxLines;let l=lines[maxLines-1];while(l&&g.measureText(l+'...').width>maxW)l=l.slice(0,-1);lines[maxLines-1]=l.trim()+'...'}
   return lines;
 }
+function wrapFit(g,text,tpl,size,min,maxW,maxLines,st){let s=size,lines;for(;;){g.font=tpl.replace('{s}',s);stretch(g,st);lines=wrap(g,text,maxW,99);if(lines.length<=maxLines||s<=min)return{s,lines};s-=1}}
 function fit(g,text,tpl,size,maxW,min=14,st){let s=size;do{g.font=tpl.replace('{s}',s);stretch(g,st);if(g.measureText(text).width<=maxW)break;s-=1}while(s>min);return s}
 function star(g,x,y,r,on,col,empty){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}g.closePath();g.fillStyle=on?col:empty;g.fill()}
 function theme(sty){const dark=sty==='select';return{dark,px:sty==='select',panel:dark?'#141821':sty==='album'?'#f3f4f2':'#ffffff',ink:dark?'#eef1f6':'#14171d',soft:dark?'#9aa4b4':'#5b6370',line:dark?'#2b3240':'#dde1e7',ghost:dark?'#7a8496':'#8a929e',tile:dark?'#1d2330':'#eef1f5',stripe:dark?'#262d3b':'#e1e5eb'}}
@@ -739,7 +741,7 @@ function footer(g,T,kind,side,opts,W,H){
   g.font=`600 15px ${SANS}`;stretch(g);g.fillStyle=T.soft;
   const who=opts.who??S.who,partner=opts.partner??(S.signed&&S.partner?S.partner:'');
   const t=`${kind==='boss'?'Boss Card':'Real Product Card'} (${side})${who?'  |  Made by '+who:''}${partner?'  |  Partner check: '+partner:''}`;
-  wrap(g,t,W-112,1).forEach(l=>g.fillText(l,56,H-44));
+  const ff=wrapFit(g,t,`600 {s}px ${SANS}`,15,11,W-112,1);ff.lines.forEach((l,i,A)=>g.fillText(l,56,H-44-(A.length-1-i)*(ff.s+3)));
 }
 const LAY={front:{},back:{}};
 let HL=0;
@@ -766,43 +768,56 @@ function renderFront(g,c,kind,opts={}){
   else{g.font=px?`16px ${PIX}`:`800 26px ${SANS}`;stretch(g);const bw=g.measureText(pos).width+40,bx=PX+18,by=PY+18;rr(g,bx,by,bw,52,26);g.fillStyle=c.type?ac:'rgba(255,255,255,.9)';g.fill();g.fillStyle=c.type?'#fff':T.soft;g.fillText(pos,bx+20,by+(px?34:35));L[2]=[bx+bw+26,by+26];R[2]=[bx-8,by-8,bw+16,68]}
   const name=c.name||'Product name',NY=PY+PH+20;
   if(sty==='rookie'){g.save();g.beginPath();g.moveTo(28,NY);g.lineTo(W-28,NY-14);g.lineTo(W-28,NY+86);g.lineTo(28,NY+100);g.closePath();g.fillStyle=ac;g.fill();g.restore()}
-  const nst=c.nameStyle||'condensed',npx=px||nst==='pixel',ns=fit(g,name,npx?`{s}px ${PIX}`:`${nst==='italic'?'italic ':''}900 {s}px ${SANS}`,npx?30:nst==='wide'?54:68,W-120,18,npx?'normal':nst==='wide'?'expanded':'condensed');
-  g.fillStyle=sty==='rookie'?'#ffffff':c.name?T.ink:T.ghost;g.fillText(name,56,NY+(npx?62:72));stretch(g);
+  const nst=c.nameStyle||'condensed',npx=px||nst==='pixel',ntpl=npx?`{s}px ${PIX}`:`${nst==='italic'?'italic ':''}900 {s}px ${SANS}`,nstr=npx?'normal':nst==='wide'?'expanded':'condensed',nmax=npx?30:nst==='wide'?54:68;
+  g.fillStyle=sty==='rookie'?'#ffffff':c.name?T.ink:T.ghost;
+  const one=fit(g,name,ntpl,nmax,W-120,npx?20:40,nstr);
+  if(g.measureText(name).width<=W-120)g.fillText(name,56,NY+(npx?62:72));
+  else{const nf=wrapFit(g,name,ntpl,npx?20:44,npx?12:22,W-120,2,nstr),lh=nf.s*1.05,top=NY+(100-nf.lines.length*lh)/2;nf.lines.forEach((l,i)=>g.fillText(l,56,top+lh*(i+.8)))}
+  stretch(g);
   badges(g,c,sty,ac,PX,PY,PW,PH);
   let y=NY+142;
   const team=c.nicheWhat||c.nicheWho?`We sell ${c.nicheWhat||'___'} for ${c.nicheWho||'___'}.`:'We sell ___ for ___.';
+  const posT=c.typeReason?`${c.type||'Trend or Fad'}: ${c.typeReason}`:'Trend or Fad: how long people have wanted it';
+  // shrink the two lines of text together until both fit above the footer
+  let k=1,tl,pl;for(;;){g.font=`italic 600 ${22*k}px ${SANS}`;tl=wrap(g,team,W-112-70,99);g.font=`500 ${19*k}px ${SANS}`;pl=wrap(g,posT,W-112-90,99);if(y+tl.length*27*k+8+(pl.length-1)*24*k<=H-70||k<=.6)break;k-=.05}
   g.font=`800 17px ${SANS}`;g.fillStyle=ac;g.fillText('Team',56,y-2);L[3]=[10,y-8];
-  g.font=`italic 600 22px ${SANS}`;g.fillStyle=c.nicheWhat?T.ink:T.ghost;
-  const tl=wrap(g,team,W-112-70,2);tl.forEach((l,i)=>g.fillText(l,126,y+i*27));R[3]=[44,y-26,W-88,tl.length*27+14];y+=tl.length*27+8;
+  g.font=`italic 600 ${22*k}px ${SANS}`;g.fillStyle=c.nicheWhat?T.ink:T.ghost;
+  tl.forEach((l,i)=>g.fillText(l,126,y+i*27*k));R[3]=[44,y-26,W-88,tl.length*27*k+14];y+=tl.length*27*k+8;
   g.font=`800 17px ${SANS}`;g.fillStyle=ac;g.fillText('Position',56,y-2);
-  g.font=`500 19px ${SANS}`;g.fillStyle=c.typeReason?T.soft:T.ghost;
-  wrap(g,c.typeReason?`${c.type||'Trend or Fad'}: ${c.typeReason}`:'Trend or Fad: how long people have wanted it',W-112-90,1).forEach(l=>g.fillText(l,146,y));
+  g.font=`500 ${19*k}px ${SANS}`;g.fillStyle=c.typeReason?T.soft:T.ghost;
+  pl.forEach((l,i)=>g.fillText(l,146,y+i*24*k));
   footer(g,T,kind,'front',opts,W,H);
   if(opts.hl&&R[opts.hl])spot(g,R[opts.hl]);
 }
 function renderBack(g,c,kind,opts={}){
+  for(let k=1;;k-=.05){g.save();const bottom=renderBackAt(g,c,kind,opts,k);g.restore();if(bottom<=1050-70||k<=.6)return;g.clearRect(0,0,750,1050)}
+}
+function renderBackAt(g,c,kind,opts,k){
   const W=750,H=1050,sty=c.style||'rookie',ac=c.color||'#d42a25',T=theme(sty),px=T.px,rn=STYLES[sty].rn,L=opts.record?LAY.back:{};
   frame(g,sty,ac,T,W,H);g.textBaseline='alphabetic';g.textAlign='left';
   const name=c.name||'Product name';
   if(sty==='rookie'){rr(g,28,28,W-56,88,[24,24,0,0]);g.fillStyle=ac;g.fill()}
-  fit(g,name,px?`{s}px ${PIX}`:`900 {s}px ${SANS}`,px?20:44,W-112-170,14,px?'normal':'condensed');
-  g.fillStyle=sty==='rookie'?'#fff':c.name?T.ink:T.ghost;g.fillText(name,56,88);stretch(g);
+  g.fillStyle=sty==='rookie'?'#fff':c.name?T.ink:T.ghost;
+  fit(g,name,px?`{s}px ${PIX}`:`900 {s}px ${SANS}`,px?20:44,W-112-170,px?14:30,px?'normal':'condensed');
+  if(g.measureText(name).width<=W-112-170)g.fillText(name,56,88);
+  else{const nf=wrapFit(g,name,px?`{s}px ${PIX}`:`900 {s}px ${SANS}`,px?14:30,px?9:16,W-112-170,2,px?'normal':'condensed'),lh=nf.s*1.05,top=28+(88-nf.lines.length*lh)/2;nf.lines.forEach((l,i)=>g.fillText(l,56,top+lh*(i+.8)))}
+  stretch(g);
   g.font=`700 17px ${SANS}`;g.fillStyle=sty==='rookie'?'rgba(255,255,255,.85)':T.soft;g.textAlign='right';g.fillText(kind==='boss'?'Boss Card':'Real Product Card',W-56,82);g.textAlign='left';
-  let y=134;const LX=56,TX=212,TW=W-56-TX,LH=24,R={};
+  let y=134;const LX=56,TX=212,TW=W-56-TX,LH=24*k,R={};
   const head=t=>{g.font=px?`13px ${PIX}`:`900 20px ${SANS}`;g.fillStyle=T.ink;g.fillText(t,LX,y+4);y+=18};
   const row=(n,label,parts,stars)=>{
     g.strokeStyle=T.line;g.lineWidth=2;g.beginPath();g.moveTo(LX,y);g.lineTo(W-56,y);g.stroke();
     const top=y+10,re=rn[n],l1=`${n} ${re||label}`;
     if(L[n]===undefined)L[n]=[10,top+12];
-    g.fillStyle=ac;const ls=fit(g,l1,px?`{s}px ${PIX}`:`800 {s}px ${SANS}`,px?12:19,TX-LX-12,9);g.font=px?`${ls}px ${PIX}`:`800 ${ls}px ${SANS}`;g.fillText(l1,LX,top+18);
-    let lh=22;
-    if(re){g.font=`600 15px ${SANS}`;g.fillStyle=T.soft;g.fillText(`(${label})`,LX,top+38);lh=42}
+    g.fillStyle=ac;const lf=wrapFit(g,l1,px?`{s}px ${PIX}`:`800 {s}px ${SANS}`,px?12:19,px?9:14,TX-LX-12,2);lf.lines.forEach((l,i)=>g.fillText(l,LX,top+18+i*(lf.s+4)));
+    let lh=22+(lf.lines.length-1)*(lf.s+4);
+    if(re){g.font=`600 15px ${SANS}`;g.fillStyle=T.soft;const sl=wrap(g,`(${label})`,TX-LX-12,3);sl.forEach((l,i)=>g.fillText(l,LX,top+lh+16+i*18));lh+=20+(sl.length-1)*18}
     if(stars!==undefined){const sy=top+lh+12;if(px)for(let i=0;i<5;i++){g.fillStyle=i<stars?ac:T.line;g.fillRect(LX+i*27,sy-8,23,16)}else for(let i=0;i<5;i++)star(g,LX+11+i*27,sy,12,i<stars,'#f2b200',T.line);lh+=26}
     let ty=top+20;
     for(const p of parts){
-      if(p.chips){g.font=`700 15px ${SANS}`;let cx2=TX,cy=ty-18;for(const ch of p.chips){const w=g.measureText(ch.t).width+20;if(cx2+w>W-56){cx2=TX;cy+=32}rr(g,cx2,cy,w,26,13);if(ch.on){g.globalAlpha=.16;g.fillStyle=ac;g.fill();g.globalAlpha=1}else{g.strokeStyle=T.line;g.lineWidth=2;g.stroke()}g.fillStyle=ch.on?T.ink:T.ghost;g.fillText(ch.t,cx2+10,cy+18);cx2+=w+6}ty=cy+18+32;continue}
-      g.font=`500 20px ${SANS}`;g.fillStyle=p.ghost?T.ghost:T.ink;
-      const ls2=wrap(g,p.t,TW,p.max||2);ls2.forEach((l,i)=>g.fillText(l,TX,ty+i*LH));ty+=ls2.length*LH+3;
+      if(p.chips){g.font=`700 ${15*k}px ${SANS}`;let cx2=TX,cy=ty-18;for(const ch of p.chips){while(ch.t.length>1&&g.measureText(ch.t).width+20>TW)ch.t=ch.t.slice(0,-1);const w=g.measureText(ch.t).width+20;if(cx2+w>W-56){cx2=TX;cy+=32*k}rr(g,cx2,cy,w,26*k,13*k);if(ch.on){g.globalAlpha=.16;g.fillStyle=ac;g.fill();g.globalAlpha=1}else{g.strokeStyle=T.line;g.lineWidth=2;g.stroke()}g.fillStyle=ch.on?T.ink:T.ghost;g.fillText(ch.t,cx2+10,cy+18*k);cx2+=w+6}ty=cy+18+32*k;continue}
+      g.font=`500 ${20*k}px ${SANS}`;g.fillStyle=p.ghost?T.ghost:T.ink;
+      const ls2=wrap(g,p.t,TW,99);ls2.forEach((l,i)=>g.fillText(l,TX,ty+i*LH));ty+=ls2.length*LH+3;
     }
     y=Math.max(top+lh,ty-LH+3)+12;
     R[n]=R[n]?[R[n][0],R[n][1],R[n][2],y-4-R[n][1]]:[LX-12,top-6,W-112+24,y-4-(top-6)];
@@ -818,12 +833,15 @@ function renderBack(g,c,kind,opts={}){
   row(8,'Competition',[{t:c.lookalike||c.marketLabel?`Look-alike: ${c.lookalike||'___'}. ${c.marketLabel||'Saturated market or Sweet spot'}.`:'Look-alike: ___. Saturated market or Sweet spot.',ghost:!c.lookalike}],c.compStars||0);
   row(9,'Twist',[{t:c.twist?`Same idea, but ${c.twist}`:'Same idea, but ___.',ghost:!c.twist}]);
   const mb=y+4;L[10]=[10,mb+29];
-  rr(g,LX,mb,W-112,58,14);g.fillStyle=ac;g.fill();
-  g.fillStyle='#fff';const mt=`10 ${rn[10]?rn[10]+': ':''}${moneyText(c,kind)}`;const ms=fit(g,mt,px?`{s}px ${PIX}`:`800 {s}px ${SANS}`,px?14:24,W-150,10);g.font=px?`${ms}px ${PIX}`:`800 ${ms}px ${SANS}`;g.fillText(mt,LX+18,mb+37);
-  if(c.special){g.font=`italic 600 18px ${SANS}`;g.fillStyle=T.ink;const room=Math.max(0,Math.floor((H-70-(mb+86))/22)+1);wrap(g,'Special Move: '+c.special,W-112,Math.min(2,room)).forEach((l,i)=>g.fillText(l,LX,mb+86+i*22))}
-  R[10]=[LX-8,mb-8,W-112+16,74];
+  const mt=`10 ${rn[10]?rn[10]+': ':''}${moneyText(c,kind)}`,mf=wrapFit(g,mt,px?`{s}px ${PIX}`:`800 {s}px ${SANS}`,px?14:24,px?10:17,W-150,1),mlh=mf.s*1.2,mh=Math.max(58,mf.lines.length*mlh+22);
+  rr(g,LX,mb,W-112,mh,14);g.fillStyle=ac;g.fill();
+  g.fillStyle='#fff';mf.lines.forEach((l,i)=>g.fillText(l,LX+18,mb+(mh-mf.lines.length*mlh)/2+mlh*(i+.78)));
+  let bottom=mb+mh;
+  if(c.special){g.font=`italic 600 ${18*k}px ${SANS}`;g.fillStyle=T.ink;const sl=wrap(g,'Special Move: '+c.special,W-112,99);sl.forEach((l,i)=>g.fillText(l,LX,mb+mh+28+i*22*k));bottom=mb+mh+28+(sl.length-1)*22*k}
+  R[10]=[LX-8,mb-8,W-112+16,mh+16];
   footer(g,T,kind,'back',opts,W,H);
   if(opts.hl&&R[opts.hl])spot(g,R[opts.hl]);
+  return bottom;
 }
 function renderCard(g,c,kind,opts={},side='front'){(side==='back'?renderBack:renderFront)(g,c,kind,opts)}
 let raf;
@@ -836,7 +854,7 @@ function drawNow(){
   renderSteps();
 }
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(drawNow)}
-function cardCanvas(kind,side,extra={}){const c=document.createElement('canvas');c.width=750;c.height=1050;const card=S.cards[kind];getImg(card.img);const im=card.img?imgCache[card.img]:null;renderCard(c.getContext('2d'),card,kind,{img:im&&im.complete?im:null,...extra},side);return c}
+function cardCanvas(kind,side,extra={},sc=1){const c=document.createElement('canvas');c.width=750*sc;c.height=1050*sc;c.getContext('2d').scale(sc,sc);const card=S.cards[kind];getImg(card.img);const im=card.img?imgCache[card.img]:null;renderCard(c.getContext('2d'),card,kind,{img:im&&im.complete?im:null,...extra},side);return c}
 
 /* ---------- practice cards: low, middle, high ---------- */
 const P0={name:'',img:'',type:'',typeReason:'',nicheWhat:'',nicheWho:'',problem:'',gets:'',does:'',prof:{age:'',loc:'',budget:'',stage:'',pays:''},who:'',why:'',demandStars:0,dataKind:'',demandFact:'',socialStars:0,socialEx:'',compStars:0,lookalike:'',marketLabel:'',twist:'',price:'',baseCost:'',money:'',special:''};
@@ -1139,32 +1157,31 @@ const safe=s=>(s||'student').replace(/[^A-Za-z0-9 _.-]/g,'').trim()||'student';
 const waitImg=src=>new Promise(res=>{if(!src)return res();const im=imgCache[src]||getImg(src)||imgCache[src];if(im&&im.complete)return res();const t=imgCache[src];if(!t)return res();t.addEventListener('load',()=>res(),{once:true});t.addEventListener('error',()=>res(),{once:true})});
 async function ensureImgs(){await Promise.all(['real','boss'].map(k=>waitImg(S.cards[k].img)));await document.fonts?.ready}
 function bleed(cv){
-  const b=38,o=document.createElement('canvas');o.width=750+2*b;o.height=1050+2*b;const g=o.getContext('2d');
-  const px=cv.getContext('2d').getImageData(375,6,1,1).data;g.fillStyle=`rgb(${px[0]},${px[1]},${px[2]})`;g.fillRect(0,0,o.width,o.height);
-  g.drawImage(cv,40,1,670,1,b+40,0,670,b);g.drawImage(cv,40,1048,670,1,b+40,b+1050,670,b);g.drawImage(cv,1,40,1,970,0,b+40,b,970);g.drawImage(cv,748,40,1,970,b+750,b+40,b,970);
+  const k=cv.width/750,W=cv.width,H=cv.height,b=Math.round(38*k),e=Math.round(40*k),o=document.createElement('canvas');o.width=W+2*b;o.height=H+2*b;const g=o.getContext('2d');
+  const px=cv.getContext('2d').getImageData(W/2,Math.round(6*k),1,1).data;g.fillStyle=`rgb(${px[0]},${px[1]},${px[2]})`;g.fillRect(0,0,o.width,o.height);
+  g.drawImage(cv,e,k,W-2*e,1,b+e,0,W-2*e,b);g.drawImage(cv,e,H-2*k,W-2*e,1,b+e,b+H,W-2*e,b);g.drawImage(cv,k,e,1,H-2*e,0,b+e,b,H-2*e);g.drawImage(cv,W-2*k,e,1,H-2*e,b+W,b+e,b,H-2*e);
   g.drawImage(cv,b,b);return o;
 }
-const LAYOUT={pageW:8.5,pageH:11,cw:2.5,ch:3.5,bleed:.125,gap:.75,top:2};
+const LAYOUT={pageW:11,pageH:8.5,cw:4.6,ch:6.44,bleed:.125,gap:.7,top:1.15};
 function slots(){const L=LAYOUT,x1=(L.pageW-(2*L.cw+L.gap))/2;return{x1,x2:x1+L.cw+L.gap,y:L.top}}
 async function makePDF(){
   if(!window.jspdf){toast('The PDF tool is still loading. Try again in a few seconds.',true);return null}
   if(showEx){showEx=false;renderForm()}
   await ensureImgs();
   const {jsPDF}=window.jspdf,L=LAYOUT,{x1,x2,y}=slots(),B=L.bleed;
-  const pdf=new jsPDF({unit:'in',format:'letter',orientation:'portrait',compress:true});
+  const pdf=new jsPDF({unit:'in',format:'letter',orientation:'landscape',compress:true});
   pdf.setProperties({title:`Markadex Cards - ${S.who||'student'}`});
   const marks=x=>{pdf.setDrawColor(130);pdf.setLineWidth(.008);const o=B+.06,l=.22;
     [[x,y],[x+L.cw,y],[x,y+L.ch],[x+L.cw,y+L.ch]].forEach(([cx,cy],i)=>{const sx=i%2?1:-1,sy=i<2?-1:1;pdf.line(cx+sx*o,cy,cx+sx*(o+l),cy);pdf.line(cx,cy+sy*o,cx,cy+sy*(o+l))})};
-  const put=(kind,side,x)=>{const cv=bleed(cardCanvas(kind,side));pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',x-B,y-B,L.cw+2*B,L.ch+2*B,undefined,'FAST');marks(x);
-    pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(90);pdf.text(`${kind==='boss'?'Boss Card':'Real Product Card'} (${side})`,x+L.cw/2,y+L.ch+B+.42,{align:'center'})};
-  const head=(t1,t2)=>{pdf.setTextColor(20);pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.text(t1,L.pageW/2,.75,{align:'center'});pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(70);t2.forEach((t,i)=>pdf.text(t,L.pageW/2,1.05+i*.2,{align:'center'}))};
-  head(`Markadex Cards: ${S.who||'your name'}`,['Print double-sided. Choose "Flip on long edge" and "Actual size (100%)".','Cut on the gray corner marks.']);
+  const put=(kind,side,x)=>{const cv=bleed(cardCanvas(kind,side,{},2));pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',x-B,y-B,L.cw+2*B,L.ch+2*B,undefined,'FAST');marks(x)};
+  const head=(t1,t2)=>{pdf.setTextColor(20);pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.text(t1,L.pageW/2,.5,{align:'center'});pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(70);t2.forEach((t,i)=>pdf.text(t,L.pageW/2,.76+i*.18,{align:'center'}))};
+  head(`Markadex Cards: ${S.who||'your name'}`,['Print double-sided. Choose "Flip on short edge" and "Actual size (100%)". Cut on the gray corner marks.']);
   put('real','front',x1);put('boss','front',x2);
-  pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Page 1 of 2: fronts',L.pageW/2,L.pageH-.5,{align:'center'});
+  pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Page 1 of 2: fronts',L.pageW/2,L.pageH-.3,{align:'center'});
   pdf.addPage();
   head('Backs',['This page is mirrored on purpose. Each back prints behind its own front.']);
   put('boss','back',x1);put('real','back',x2);
-  pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Page 2 of 2: backs',L.pageW/2,L.pageH-.5,{align:'center'});
+  pdf.setFontSize(8);pdf.setTextColor(140);pdf.text('Page 2 of 2: backs',L.pageW/2,L.pageH-.3,{align:'center'});
   return pdf;
 }
 async function downloadPDF(btn){
@@ -1172,7 +1189,7 @@ async function downloadPDF(btn){
   const label=btn?.textContent;let shownAt=0;
   if(btn)btn.disabled=true;
   const pend=setTimeout(()=>{if(btn){btn.textContent='Building PDF…';shownAt=performance.now()}},300);
-  try{const pdf=await makePDF();if(pdf){pdf.save(`${safe(S.who)} - Markadex Cards.pdf`);toast('PDF downloaded. Print double-sided, flip on long edge, actual size.')}}
+  try{const pdf=await makePDF();if(pdf){pdf.save(`${safe(S.who)} - Markadex Cards.pdf`);toast('PDF downloaded. Print double-sided, flip on short edge, actual size.')}}
   catch(err){console.error(err);toast('The PDF did not build. Refresh the page and try again.',true)}
   finally{clearTimeout(pend);if(shownAt){const left=500-(performance.now()-shownAt);if(left>0)await new Promise(r=>setTimeout(r,left))}if(btn){btn.textContent=label;btn.disabled=false}}
 }

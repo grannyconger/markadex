@@ -42,8 +42,8 @@ Names and emails are never sent to the API. The card images used for grading lea
 
 ## Printing
 
-The PDF is Letter size:
+The PDF is Letter size, landscape, with each card 4.6 x 6.44 in (the trading-card shape at about 1.8x):
 - **Page 1:** both card fronts, with bleed and corner cut marks.
 - **Page 2:** both backs, mirrored so each back lands behind its own front.
 
-Print settings: double-sided, **Flip on long edge**, **Actual size (100%)**. Printers can be 1 to 2 mm off between sides. The 1/8 inch bleed keeps that from showing as a white edge.
+Print settings: double-sided, **Flip on short edge** (the pages are landscape), **Actual size (100%)**. Printers can be 1 to 2 mm off between sides. The 1/8 inch bleed keeps that from showing as a white edge.

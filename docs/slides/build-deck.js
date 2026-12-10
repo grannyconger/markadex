@@ -214,13 +214,13 @@ Extra: Check for understanding. "A hoodie sells for $40 and the base cost is $22
 pres.addSection({ title: "Finish" });
 s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Finish" });
 s.addText("Print it right", { placeholder: "title" });
-T(s, ["Double-sided", "Flip on long edge", "Actual size, 100%"].map((t, i) => ({ text: t, options: { bullet: { type: "number", indent: 48 }, breakLine: i < 2 } })), { x: M, y: 2.1, w: 7.6, h: 3.8, fontSize: 44, paraSpaceAfter: 18 });
+T(s, ["Double-sided", "Flip on short edge", "Actual size, 100%"].map((t, i) => ({ text: t, options: { bullet: { type: "number", indent: 48 }, breakLine: i < 2 } })), { x: M, y: 2.1, w: 7.6, h: 3.8, fontSize: 44, paraSpaceAfter: 18 });
 card(s, M + 8.6, 1.9, 3.2, 4.4, C.accent1, "Page 1: fronts");
 s.addNotes(`Cues (1.5 min):
 - Click Download print PDF. Page 1 has both fronts, page 2 has both backs.
-- In the print window choose double-sided, flip on long edge, and actual size. Fit to page shrinks the cards.
+- In the print window choose double-sided, flip on short edge (the pages are landscape), and actual size. Fit to page shrinks the cards.
 - Cut on the corner marks.
-Extra: Print one test copy first. If the backs land upside down, the printer was set to flip on short edge.`);
+Extra: Print one test copy first. If the backs land upside down, the printer was set to flip on long edge.`);
 
 s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Finish" });
 s.addText("Turn it in", { placeholder: "title" });
