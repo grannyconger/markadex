@@ -57,12 +57,21 @@ function start() {
       MD.setWho(u.displayName || '');
       MD.onSave = queue; MD.onTurnIn = turnIn;
       MD.ready(); setState('Saved');
+      loadFeedback();
       if (fresh) queue(MD.state);
     } catch (e) {
       console.error(e);
       MD.gate('Your cards did not load. Check your internet, then refresh the page.');
     }
   });
+
+  // Teacher feedback, once the cards are graded. Quietly does nothing if there is none.
+  async function loadFeedback() {
+    try {
+      const [fb, sub] = await Promise.all([getDoc(doc(db, 'feedback', uid)), getDoc(doc(db, 'submissions', uid))]);
+      if (fb.exists() && MD.showFeedback) MD.showFeedback(fb.data(), sub.exists() ? sub.data().v || 0 : 0);
+    } catch (e) { console.warn('No feedback yet', e.code || e); }
+  }
 
   function queue(st) { pending = st; setState('Saving...'); clearTimeout(timer); timer = setTimeout(flush, 900); }
 

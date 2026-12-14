@@ -83,6 +83,9 @@ dialog::backdrop{background:rgb(10 13 18/.72)}
 .imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
 .imgs img{width:100%;border-radius:10px;display:block;outline:1px solid rgb(0 0 0/.1);outline-offset:-1px}
 .imgs p{color:var(--soft)}
+.noteBox{margin-bottom:24px}.noteBox label{display:block;font-weight:650;margin-bottom:6px}
+.noteBox textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);color:var(--ink);resize:vertical}
+.noteRow{display:flex;align-items:center;gap:12px;margin-top:8px}.noteRow small{color:var(--soft);font-size:14px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
 .cols h3{font-size:18px;font-weight:600;margin-bottom:4px}
 .v{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0}
@@ -132,6 +135,11 @@ dialog::backdrop{background:rgb(10 13 18/.72)}
 <dialog id="detail" aria-labelledby="dName"><div class="dIn">
   <div class="dHead"><h2 id="dName"></h2><button type="button" class="btn" id="regrade">Grade again</button><button type="button" class="btn" id="dClose">Close</button></div>
   <div class="imgs" id="dImgs"></div>
+  <div class="noteBox" id="dNoteBox" hidden>
+    <label for="dNote">Feedback the student sees</label>
+    <textarea id="dNote" rows="5"></textarea>
+    <div class="noteRow"><button type="button" class="btn" id="noteSave">Save feedback</button><small id="noteMsg" aria-live="polite"></small></div>
+  </div>
   <div class="cols" id="dCols"></div>
 </div></dialog>
 </body>

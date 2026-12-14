@@ -14,7 +14,7 @@ const SLOTS = [
   [4, 'Problem + Offer', 'Names a problem or desire. The offer says what the customer gets AND what the company does.', 'A problem plus only one side of the offer, or "what the company does" given as a job title instead of an action.'],
   [5, 'Customer Scouting Report', 'Boxes picked for the customer (age, location, budget, life stage, who pays), a one-sentence customer that fits them, and a "why them".', 'Some boxes skipped, or a customer sentence or "why them" that is missing or does not fit the boxes.'],
   [6, 'Demand', 'A star rating, plus one fact labeled Primary data (the student collected it) or Secondary data (someone else collected it).', 'A fact with the wrong data label, or a rating with a weak or missing fact.'],
-  [7, 'Social Proof', 'A star rating plus any example of social proof. The answer box is very small, so a short product review, quote or rating (for example "4.8 stars on Amazon" or "Love it, works great!") earns the full point. On the Boss card, honestly saying there is none yet, or a sample review, earns the point.', 'A star rating with no example, or an example that is not social proof at all.'],
+  [7, 'Social Proof', 'A star rating plus any example of social proof. The answer box is very small, so a short product review, quote or rating (for example "4.8 stars on Amazon" or "Love it, works great!") earns the full point. On the Boss card, honestly saying there is none yet, with a low rating, earns the point.', 'A star rating with no example, an example that is not social proof, or a made-up review on the Boss card presented as real.'],
   [8, 'Competition', 'A star rating, a named look-alike product, and a Saturated market or Sweet spot label.', 'Any two of the three parts.'],
   [9, 'Twist', 'Follows "Same idea, but ___", and the twist is different from the look-alike named in slot 8.', 'A twist that is only a small change from the look-alike, like a new color.'],
   [10, 'Money Move', 'Real card: Price x 10 sold = Revenue. Boss card: Price - Base cost = Profit per item. The math is correct.', 'The right formula and numbers entered, but the math is off.']
@@ -139,6 +139,8 @@ function start() {
   }
   function drawCols() {
     const s = open, g = grades[s.uid];
+    $('#dNoteBox').hidden = !g || !!g.error;
+    if (g && !g.error) { $('#dNote').value = g.note || ''; $('#noteMsg').textContent = g.note ? (g.noteEdited ? 'Edited by you. The student sees this.' : 'Written by Claude. The student sees this.') : 'No feedback yet. Grade again to write some, or type your own.'; }
     $('#dCols').innerHTML = KINDS.map(([k, label]) => {
       const f = final(g, k);
       return `<div><h3>${label}: <span class="num">${g ? fmt(sum(f)) : '-'}</span>/10</h3>${SLOTS.map(([n, t], i) => {
@@ -154,8 +156,21 @@ function start() {
     const [k, n] = b.dataset.ov.split('-'), cur = final(g, k)[n - 1];
     g.overrides = g.overrides || {}; g.overrides[b.dataset.ov] = { 1: 0.5, 0.5: 0, 0: 1 }[PT(cur)]; // cycle 1 -> ½ -> 0 -> 1
     const orig = PT(g[k][n - 1].point); if (g.overrides[b.dataset.ov] === orig) delete g.overrides[b.dataset.ov];
-    await setDoc(doc(db, 'grades', open.uid), g); drawCols(); render();
+    await setDoc(doc(db, 'grades', open.uid), g); await publish(open.uid); drawCols(); render();
   });
+
+  // What the student sees on their page: the coach note and the final scores (overrides included).
+  async function publish(uid) {
+    const g = grades[uid]; if (!g || g.error || !g.note) return;
+    const real = sum(final(g, 'real')), boss = sum(final(g, 'boss'));
+    await setDoc(doc(db, 'feedback', uid), { uid, v: g.v, real, boss, note: g.note, updatedAt: serverTimestamp() });
+  }
+  $('#noteSave').onclick = async () => {
+    const g = open && grades[open.uid]; if (!g || g.error) return;
+    g.note = $('#dNote').value.trim(); g.noteEdited = true;
+    await setDoc(doc(db, 'grades', open.uid), g); await publish(open.uid);
+    $('#noteMsg').textContent = 'Saved. The student sees this now.';
+  };
 
   async function gradeMany(list) {
     const key = $('#key').value.trim() || localStorage.getItem('md.teacher.key');
@@ -183,10 +198,10 @@ function start() {
       for (const [k] of KINDS) { const c = { ...(snap.cards && snap.cards[k] || {}) }; delete c.style; delete c.color; delete c.nameStyle; delete c.rarity; delete c.number; cards[k] = c; }
       content.push({ type: 'text', text:
 `Grade both trading cards against the 10 slot rules. Each slot is worth 1 point, and partial credit is allowed.
-- 1 = meets the rule, even if the wording is rough or a small detail is off.
+- 1 = meets the rule. Rough wording is fine, but every required part has to be there.
 - 0.5 = a real attempt that gets part of the rule, or meets it with a clear mistake.
 - 0 = blank, or nothing in it connects to the rule.
-When you are torn between two scores, give the higher one.
+When you are torn between two scores, pick the one that best matches the rule. Lean higher only when the student's meaning is clear.
 
 RULES (full credit, then examples of half credit)
 ${SLOTS.map(([n, t, r, h]) => `${n}. ${t}: ${r} Half credit: ${h}`).join('\n')}
@@ -200,18 +215,21 @@ ${JSON.stringify(cards, null, 1)}
 
 Use the images to judge slot 1 (picture). Use the typed answers for everything else.
 Reply with JSON only, no other text, in exactly this shape ("point" is 0, 0.5 or 1):
-{"real":[{"slot":1,"point":1,"why":"..."}, ... 10 items],"boss":[... 10 items]}
-"why" is one plain sentence under 20 words, written to the teacher, naming what earned the points or what cost them.` });
+{"real":[{"slot":1,"point":1,"why":"..."}, ... 10 items],"boss":[... 10 items],"feedback":"..."}
+"why" is one plain sentence under 20 words, written to the teacher, naming what earned the points or what cost them.
+"feedback" is written straight to the student, who will read it on the site. Sound like an encouraging coach talking to a 9th or 10th grader: casual, warm, direct, short sentences, no jargon, no emoji. In 4 to 6 sentences, cover both cards: name one or two things they did well (be specific to their product), then the one or two fixes that would earn the most points back, saying exactly what to change. Refer to slots by name (like "your Twist"), not by number. Do not mention points, scores or grades, and do not use their name.` });
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model, max_tokens: 3000, system: 'You grade a 9th and 10th grade marketing project fairly, consistently and generously. Read each answer for what the student meant, give the benefit of the doubt, and give partial credit for real attempts. Do not take off points for spelling or grammar.', messages: [{ role: 'user', content }] })
+        body: JSON.stringify({ model, max_tokens: 4000, system: 'You grade a 9th and 10th grade marketing project fairly and consistently. Read each answer for what the student meant and give partial credit for real attempts, but full credit needs every required part of the rule. Do not take off points for spelling or grammar.', messages: [{ role: 'user', content }] })
       });
       if (!res.ok) throw new Error(`API ${res.status}: ${(await res.text()).slice(0, 200)}`);
       const j = await res.json();
       const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
       const parsed = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
-      const out = { uid: s.uid, v: s.v || 1, model, gradedAt: serverTimestamp(), overrides: prev && prev.v === s.v ? prev.overrides || {} : {} };
+      const same = prev && prev.v === s.v;
+      const out = { uid: s.uid, v: s.v || 1, model, gradedAt: serverTimestamp(), overrides: same ? prev.overrides || {} : {},
+        note: same && prev.noteEdited ? prev.note : String(parsed.feedback || '').trim(), noteEdited: !!(same && prev.noteEdited) };
       for (const [k] of KINDS) {
         const filled = (snap.filled && snap.filled[k]) || [], ai = parsed[k] || [];
         out[k] = SLOTS.map(([n], i) => {
@@ -223,6 +241,7 @@ Reply with JSON only, no other text, in exactly this shape ("point" is 0, 0.5 or
       }
       await setDoc(doc(db, 'grades', s.uid), out);
       grades[s.uid] = { ...out, gradedAt: null };
+      await publish(s.uid);
     } catch (e) {
       console.error(e);
       const err = { uid: s.uid, v: 0, error: String(e.message || e).slice(0, 300), real: prev && prev.real || [], boss: prev && prev.boss || [] };
@@ -232,10 +251,10 @@ Reply with JSON only, no other text, in exactly this shape ("point" is 0, 0.5 or
   }
 
   function csv() {
-    const head = ['Student', 'Email', 'Turned in', 'Version', 'Real', 'Boss', 'Total', ...KINDS.flatMap(([k]) => SLOTS.map(([n]) => `${k} ${n}`))];
+    const head = ['Student', 'Email', 'Turned in', 'Version', 'Real', 'Boss', 'Total', 'Feedback', ...KINDS.flatMap(([k]) => SLOTS.map(([n]) => `${k} ${n}`))];
     const rows = subs.map(s => {
       const g = grades[s.uid], r = final(g, 'real'), b = final(g, 'boss');
-      return [name(s), s.email, when(s.submittedAt), s.v || 1, g ? sum(r) : '', g ? sum(b) : '', g ? sum(r) + sum(b) : '', ...r.map(Number), ...b.map(Number)];
+      return [name(s), s.email, when(s.submittedAt), s.v || 1, g ? sum(r) : '', g ? sum(b) : '', g ? sum(r) + sum(b) : '', g && g.note || '', ...r.map(Number), ...b.map(Number)];
     });
     const text = [head, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'Markadex grades.csv'; a.click();

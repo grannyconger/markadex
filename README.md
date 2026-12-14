@@ -33,11 +33,12 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 
 ## How grading works
 
-1. Each slot is worth 1 point, and half points are allowed: 1 meets the rule (rough wording is fine), ½ is a real attempt that gets part of it, 0 is blank or off topic. When it's a toss-up, Claude gives the higher score.
+1. Each slot is worth 1 point, and half points are allowed: 1 meets the rule (rough wording is fine, but every required part has to be there), ½ is a real attempt that gets part of it, 0 is blank or off topic.
 2. The site checks each slot first. A slot the site marks incomplete can still earn ½ for what's there. Slot 10 earns 1 when the math checks out, and ½ when the right formula is used but the math is off.
 3. Claude judges the slots against each slot's rule, using the typed answers and the 4 card images.
 4. Your overrides always win, and they stay through a regrade of the same version. Click a slot's score to cycle 1, ½, 0.
-5. If a student turns in again, the row shows **Changed** and can be graded again.
+5. Claude also writes a short coach's note to the student. Students see it, with their two card scores, at the top of the Build tab the next time they open the site. You can edit the note in the student's detail view, and the export includes it in a Feedback column. This needs the `feedback` rule in `firestore.rules` deployed (`firebase deploy --only firestore:rules`).
+6. If a student turns in again, the row shows **Changed** and can be graded again.
 
 Names and emails are never sent to the API. The card images used for grading leave off the "Made by" line.
 

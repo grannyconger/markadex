@@ -21,7 +21,7 @@ service cloud.firestore {
                             && request.resource.data.data is string && request.resource.data.data.size() < 900000;
       allow read: if teacher();
     }
-    // Turned-in cards and their four rendered card images. Students can never read grades.
+    // Turned-in cards and their four rendered card images. Students can never read grades (only their own feedback doc below).
     match /submissions/{uid} {
       allow read: if student() && mine(uid);
       allow create, update: if student() && mine(uid) && request.resource.data.uid == uid;
@@ -32,6 +32,11 @@ service cloud.firestore {
       }
     }
     match /grades/{uid} {
+      allow read, write: if teacher();
+    }
+    // What the student sees after grading: the coach note and the two card scores. Students read only their own.
+    match /feedback/{uid} {
+      allow read: if student() && mine(uid);
       allow read, write: if teacher();
     }
   }

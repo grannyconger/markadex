@@ -274,6 +274,14 @@ fieldset:disabled input,fieldset:disabled textarea{background:var(--surface);col
 </style>
 
 <style>
+/* coach's notes: the teacher's feedback after grading, on the scoreboard's green */
+.coach{background:var(--field);color:var(--field-ink);border-radius:18px;padding:16px 20px 18px;margin-bottom:16px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.07),inset 0 -3px 0 rgb(0 0 0/.2),var(--shadow)}
+.coachHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:8px}
+.coach h2{font-size:20px;font-weight:850;font-stretch:85%}
+.coachScore{display:flex;gap:16px;font-size:14px;color:var(--field-soft);white-space:nowrap}
+.coachScore b{font-size:22px;color:var(--field-ink);margin:0 2px 0 4px}
+.coachNote p{max-width:68ch;font-size:16px;line-height:1.55}.coachNote p+p{margin-top:8px}
+.coachOld{margin-top:10px;font-size:14px;color:var(--field-soft)}
 /* the scoreboard */
 .sb{background:var(--field);color:var(--field-ink);border-radius:16px;padding:12px 16px 14px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.07),inset 0 -3px 0 rgb(0 0 0/.2),var(--shadow)}
 .sbHead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
@@ -434,6 +442,11 @@ html.gated .tabs,html.gated .view,html.gated .user{visibility:hidden}
 <section class="view" id="v-build">
   <div class="build">
     <div class="main">
+      <section class="coach" id="coach" hidden aria-labelledby="coachTitle">
+        <div class="coachHead"><h2 id="coachTitle">Coach's notes</h2><p class="coachScore"><span>Real <b class="num" id="coachReal"></b>/10</span><span>Boss <b class="num" id="coachBoss"></b>/10</span></p></div>
+        <div class="coachNote" id="coachNote"></div>
+        <p class="coachOld" id="coachOld" hidden>These notes are on your last graded turn-in. You turned in again since, so your new version hasn't been graded yet.</p>
+      </section>
       <details class="tldr" id="tldr">
         <summary><b>TL;DR</b><span>Plan on paper. Build here. Print. Cut. Turn in.</span></summary>
         <ol class="steps" id="steps"></ol>
@@ -1206,7 +1219,7 @@ async function turnIn(btn){
   const sn=snapshot(),missing=['real','boss'].map(k=>sn.filled[k].filter(x=>!x).length);
   if((missing[0]||missing[1])&&!tiArmed){tiArmed=true;setTI(`Not every slot is filled (Real: ${10-missing[0]}/10, Boss: ${10-missing[1]}/10). Click again to turn in anyway.`);setTimeout(()=>{tiArmed=false},6000);return}
   tiArmed=false;document.querySelectorAll('#turnInBtn,#turnInBtn2').forEach(b=>b.disabled=true);setTI('Turning in...');
-  try{await MD.onTurnIn(sn,await renders());S.turnedInAt=Date.now();persist();setTI(`Turned in ${new Date().toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. Changed something? Turn in again.`);toast('Turned in. Now print your PDF and cut out your cards.')}
+  try{await MD.onTurnIn(sn,await renders());S.turnedInAt=Date.now();persist();setTI(`Turned in ${new Date().toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. Changed something? Turn in again.`);if(!$('#coach').hidden)$('#coachOld').hidden=false;toast('Turned in. Now print your PDF and cut out your cards.')}
   catch(err){console.error(err);setTI('That did not go through. Check your internet and try again.')}
   finally{document.querySelectorAll('#turnInBtn,#turnInBtn2').forEach(b=>b.disabled=false)}
 }
@@ -1252,6 +1265,10 @@ window.MD={cloud:CLOUD,get state(){return S},setKey(k){KEY=k},
   gate(msg){document.documentElement.classList.add('gated');$('#gate').hidden=false;$('#gateMsg').textContent=msg||''},
   persistNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},
   progress(){const o={};for(const k of ['real','boss'])o[k]=filled(S.cards[k],k,false).map(Boolean);return o},
+  showFeedback(fb,curV){const half=x=>{x=Number(x)||0;return x%1?(Math.floor(x)||'')+'½':String(x)};
+    $('#coachReal').textContent=half(fb.real);$('#coachBoss').textContent=half(fb.boss);
+    const box=$('#coachNote');box.textContent='';String(fb.note||'').split(/\n\s*\n/).filter(t=>t.trim()).forEach(t=>{const p=document.createElement('p');p.textContent=t.trim();box.appendChild(p)});
+    $('#coachOld').hidden=!(curV>(fb.v||0));$('#coach').hidden=false},
   onSave:null,onTurnIn:null,snapshot,renders,makePDF,toast,slots,LAYOUT};
 Promise.all(['16px "Press Start 2P"','900 40px Archivo','italic 600 22px Archivo'].map(f=>Promise.resolve(document.fonts?.load?.(f)).catch(()=>{}))).then(()=>{for(const k in ART)delete ART[k];for(const k in XART)delete XART[k];drawNow();const v=location.hash.slice(1);if(v==='learn'){renderLearn();renderPractice()}});
 }
