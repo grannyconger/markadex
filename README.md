@@ -33,9 +33,9 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 
 ## How grading works
 
-1. Each slot is worth 1 point, and half points are allowed: 1 meets the rule (rough wording is fine, but every required part has to be there), ½ is a real attempt that gets part of it, 0 is blank or off topic.
-2. The site checks each slot first. A slot the site marks incomplete can still earn ½ for what's there. Slot 10 earns 1 when the math checks out, and ½ when the right formula is used but the math is off.
-3. Claude judges the slots against each slot's rule, using the typed answers and the 4 card images.
+1. Each slot has a short checklist of 2 or 3 yes/no checks (see `SLOTS` in `public/js/teacher.js`). Claude answers each check; the page turns the answers into points: every check yes = 1, at least one yes = ½, none = 0. Yes/no calls vary far less between runs than asking for a score directly.
+2. Slot 10 earns 1 when the site's math check passes, and at most ½ otherwise. A slot the site marks incomplete earns at most ½.
+3. Regrading the same turn-in under the same rules shows Claude its earlier checks and asks it to keep them unless one is clearly wrong, so scores stay steady. Change the rules or checks and the next regrade starts fresh. A new turn-in is always graded fresh.
 4. Your overrides always win, and they stay through a regrade of the same version. Click a slot's score to cycle 1, ½, 0.
 5. Claude also writes a short coach-voice note to the student. Students see it under "Teacher feedback", with their two card scores, at the top of the Build tab the next time they open the site. You can edit the note in the student's detail view, and the export includes it in a Feedback column. Scores show out of 100 (each of the 20 points is worth 5) on the student's box, the teacher table and the export. This needs the `feedback` rule in `firestore.rules` deployed (`firebase deploy --only firestore:rules`).
 6. If a student turns in again, the row shows **Changed** and can be graded again.

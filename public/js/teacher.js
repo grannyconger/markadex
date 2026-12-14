@@ -6,19 +6,33 @@ const C = window.MD_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KINDS = [['real', 'Real Product Card'], ['boss', 'Boss Card']];
-// [slot, title, full-credit rule, half-credit examples]
+// [slot, title, rule, checklist]. Claude answers yes/no for each check; the code turns the checks into points:
+// every check yes = 1, at least one yes = ½, none = 0. Yes/no calls are far steadier between runs than picking 1 or ½.
 const SLOTS = [
-  [1, 'Name + Picture', 'A product name and a picture are both there. The Real card picture shows the product. The Boss card picture is a mockup of the invented product.', 'A name with no picture, or a picture that only loosely shows the product.'],
-  [2, 'Position: Trend or Fad', 'Says Trend or Fad with a semi-reasonable reason. Students mostly had Google Trends to go on, which is hard to read, so accept any reason that loosely supports the label (for example "searches have stayed steady for years" or "it spiked and dropped"). Do not require exact timeframes.', 'A label with no real reason, or a reason that plainly contradicts the label.'],
-  [3, 'Team: Niche Line', 'Follows "We sell ___ for ___" with both blanks filled. The "for" part names a group of people.', 'Only one blank filled, or a "for" group that is very broad like "everyone" or "people".'],
-  [4, 'Problem + Offer', 'Names a problem or desire. The offer says what the customer gets AND what the company does.', 'A problem plus only one side of the offer, or "what the company does" given as a job title instead of an action.'],
-  [5, 'Customer Scouting Report', 'Boxes picked for the customer (age, location, budget, life stage, who pays), a one-sentence customer that fits them, and a "why them".', 'Some boxes skipped, or a customer sentence or "why them" that is missing or does not fit the boxes.'],
-  [6, 'Demand', 'A star rating, plus one fact labeled Primary data (the student collected it) or Secondary data (someone else collected it).', 'A fact with the wrong data label, or a rating with a weak or missing fact.'],
-  [7, 'Social Proof', 'A star rating plus any example of social proof. The answer box is very small, so a short product review, quote or rating (for example "4.8 stars on Amazon" or "Love it, works great!") earns the full point. On the Boss card, honestly saying there is none yet, with a low rating, earns the point.', 'A star rating with no example, an example that is not social proof, or a made-up review on the Boss card presented as real.'],
-  [8, 'Competition', 'A star rating, a named look-alike product, and a Saturated market or Sweet spot label.', 'Any two of the three parts.'],
-  [9, 'Twist', 'Follows "Same idea, but ___", and the twist is different from the look-alike named in slot 8.', 'A twist that is only a small change from the look-alike, like a new color.'],
-  [10, 'Money Move', 'Real card: Price x 10 sold = Revenue. Boss card: Price - Base cost = Profit per item. The math is correct.', 'The right formula and numbers entered, but the math is off.']
+  [1, 'Name + Picture', 'A product name and a picture. The Real card picture shows the product; the Boss card picture is a mockup of the invented product.',
+    ['There is a product name.', 'There is a picture, and it shows the product (Real) or a mockup of the invented product (Boss).']],
+  [2, 'Position: Trend or Fad', 'Says Trend or Fad with a semi-reasonable reason. Students mostly had Google Trends to go on, which is hard to read, so accept any reason that loosely supports the label (for example "searches have stayed steady for years" or "it spiked and dropped"). Do not require exact timeframes.',
+    ['Trend or Fad is picked.', 'There is a reason, and it does not plainly contradict the label.']],
+  [3, 'Team: Niche Line', 'Follows "We sell ___ for ___" with both blanks filled.',
+    ['The "We sell" blank says what they sell.', 'The "for" blank names a group of people that is narrower than "everyone" or "people".']],
+  [4, 'Problem + Offer', 'Names a problem or desire, and an offer that says what the customer gets and what the company does.',
+    ['A problem or desire is named.', 'It says what the customer gets.', 'It says what the company does, as an action (not a job title like "has shirt makers").']],
+  [5, 'Customer Scouting Report', 'Boxes picked for age, location, budget, life stage and who pays, a one-sentence customer that fits them, and a "why them".',
+    ['A box is picked in every row.', 'The one-sentence customer fits the boxes picked.', 'There is a "why them" that connects to the customer.']],
+  [6, 'Demand', 'A star rating, plus one fact labeled Primary data (the student collected it: survey, interviews) or Secondary data (someone else collected it: website, article, sales list).',
+    ['There is a star rating.', 'There is a fact about demand.', 'The fact is labeled correctly as Primary or Secondary data.']],
+  [7, 'Social Proof', 'A star rating plus any example of social proof. The answer box is very small, so a short product review, quote or rating (for example "4.8 stars on Amazon" or "Love it, works great!") counts. On the Boss card, honestly saying there is none yet counts; a made-up review presented as real does not.',
+    ['There is a star rating.', 'There is an example of social proof (on the Boss card, an honest "none yet" counts).']],
+  [8, 'Competition', 'A star rating, a named look-alike product, and a Saturated market or Sweet spot label.',
+    ['There is a star rating.', 'A look-alike product is named.', 'Saturated market or Sweet spot is picked.']],
+  [9, 'Twist', 'Follows "Same idea, but ___", and the twist is different from the look-alike named in slot 8.',
+    ['There is a twist written as "Same idea, but ___".', 'The twist is a real difference from the look-alike, more than a new color or size.']],
+  [10, 'Money Move', 'Real card: Price x 10 sold = Revenue. Boss card: Price - Base cost = Profit per item. The site checks the math itself.',
+    ['A price is entered.', 'A result is entered (and a base cost, on the Boss card).', 'The result uses the right formula and label for this card.']]
 ];
+// Changes whenever the rules change, so a regrade under the same rules can keep earlier checks.
+const RULES_KEY = (t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return 'r' + (h >>> 0).toString(36); })(JSON.stringify(SLOTS) + 'v2');
+const fromChecks = (c, need) => { const y = c.slice(0, need).filter(x => x === true).length; return y >= need ? 1 : y ? 0.5 : 0; };
 const PT = x => (+x >= 1 ? 1 : +x >= 0.5 ? 0.5 : 0);
 const fmt = x => (x === 0.5 ? '½' : String(x).replace('.5', '½'));
 
@@ -201,47 +215,51 @@ function start() {
       }
       const cards = {};
       for (const [k] of KINDS) { const c = { ...(snap.cards && snap.cards[k] || {}) }; delete c.style; delete c.color; delete c.nameStyle; delete c.rarity; delete c.number; cards[k] = c; }
+      const same = prev && prev.v === s.v;
+      const keep = same && prev.rulesKey === RULES_KEY && !prev.error;
+      const prevChecks = keep ? Object.fromEntries(KINDS.map(([k]) => [k, (prev[k] || []).map(x => ({ slot: x.slot, checks: x.checks }))])) : null;
       content.push({ type: 'text', text:
-`Grade both trading cards against the 10 slot rules. Each slot is worth 1 point, and partial credit is allowed.
-- 1 = meets the rule. Rough wording is fine, but every required part has to be there.
-- 0.5 = a real attempt that gets part of the rule, or meets it with a clear mistake.
-- 0 = blank, or nothing in it connects to the rule.
-When you are torn between two scores, pick the one that best matches the rule. Lean higher only when the student's meaning is clear.
+`Check both trading cards against the 10 slot rules. For each slot, answer every check with true or false. Do not score the slots; the checks are turned into points by code.
 
-RULES (full credit, then examples of half credit)
-${SLOTS.map(([n, t, r, h]) => `${n}. ${t}: ${r} Half credit: ${h}`).join('\n')}
+How to decide a check:
+- true = the student's answer does what the check asks. Rough wording and spelling mistakes are fine. Read for what the student meant.
+- false = it is missing, or it clearly does not do what the check asks.
+- Decide each check on its own, using only what is written on this student's card. Apply the same standard to every student.
 
-SITE CHECKS
-Slots the site marked incomplete (some parts left blank): ${KINDS.map(([k]) => `${k}: ${SLOTS.filter((_, i) => !((snap.filled && snap.filled[k]) || [])[i]).map(([n]) => n).join(', ') || 'none'}`).join('; ')}. These can earn at most 0.5; give 0 only if the slot is empty.
-Slot 10 math: ${KINDS.map(([k]) => `${k} ${snap.math && snap.math[k] === 'ok' ? 'correct' : 'not correct'}`).join(', ')}. When the math is not correct, give 0.5 if a price and a result are entered with the right formula, otherwise 0.
+RULES AND CHECKS
+${SLOTS.map(([n, t, r, c]) => `${n}. ${t}: ${r}\n${c.map((x, i) => `   check ${i + 1}: ${x}`).join('\n')}`).join('\n')}
 
 THE STUDENT'S TYPED ANSWERS (JSON)
 ${JSON.stringify(cards, null, 1)}
-
+${prevChecks ? `
+PREVIOUS CHECKS
+These exact cards were already checked under these exact rules. Keep every previous answer unless it is clearly wrong; change one only when you can point to the words on the card that prove it. This keeps grades steady between regrades.
+${JSON.stringify(prevChecks)}
+` : ''}
 Use the images to judge slot 1 (picture). Use the typed answers for everything else.
-Reply with JSON only, no other text, in exactly this shape ("point" is 0, 0.5 or 1):
-{"real":[{"slot":1,"point":1,"why":"..."}, ... 10 items],"boss":[... 10 items],"feedback":"..."}
-"why" is one plain sentence under 20 words, written to the teacher, naming what earned the points or what cost them.
+Reply with JSON only, no other text, in exactly this shape. In each item write "why" first, then "checks" with one true/false per check, in order:
+{"real":[{"slot":1,"why":"...","checks":[true,true]}, ... 10 items],"boss":[... 10 items],"feedback":"..."}
+"why" is one plain sentence under 20 words, written to the teacher, naming which checks passed or failed and why.
 "feedback" is written straight to the student, who will read it on the site. Sound like an encouraging coach talking to a 9th or 10th grader: casual, warm, direct, short sentences, no jargon, no emoji. In 4 to 6 sentences, cover both cards: name one or two things they did well (be specific to their product), then the one or two things that cost the most points, framed as advice for their next project, not changes to make to these cards. Start those sentences with "In the future," or "Next time," and say exactly what to do differently (for example "In the future, name a specific group in your Niche Line, like 'busy parents' instead of 'everyone.'"). Do not tell them to go back and fix, change or redo these cards. Refer to slots by name (like "your Twist"), not by number. Do not mention points, scores or grades, and do not use their name.` });
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model, max_tokens: 4000, system: 'You grade a 9th and 10th grade marketing project fairly and consistently. Read each answer for what the student meant and give partial credit for real attempts, but full credit needs every required part of the rule. Do not take off points for spelling or grammar.', messages: [{ role: 'user', content }] })
+        body: JSON.stringify({ model, max_tokens: 16000, system: 'You check a 9th and 10th grade marketing project against a fixed checklist. Be consistent above all: the same answer must get the same true/false every time. Read each answer for what the student meant. Do not take off for spelling or grammar.', messages: [{ role: 'user', content }] })
       });
       if (!res.ok) throw new Error(`API ${res.status}: ${(await res.text()).slice(0, 200)}`);
       const j = await res.json();
       const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
       const parsed = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
-      const same = prev && prev.v === s.v;
-      const out = { uid: s.uid, v: s.v || 1, model, gradedAt: serverTimestamp(), overrides: same ? prev.overrides || {} : {},
+      const out = { uid: s.uid, v: s.v || 1, model, rulesKey: RULES_KEY, gradedAt: serverTimestamp(), overrides: same ? prev.overrides || {} : {},
         note: same && prev.noteEdited ? prev.note : String(parsed.feedback || '').trim(), noteEdited: !!(same && prev.noteEdited) };
       for (const [k] of KINDS) {
         const filled = (snap.filled && snap.filled[k]) || [], ai = parsed[k] || [];
-        out[k] = SLOTS.map(([n], i) => {
+        out[k] = SLOTS.map(([n, , , list], i) => {
           const a = ai.find(x => +x.slot === n) || {};
-          if (n === 10 && snap.math && snap.math[k] === 'ok') return { slot: n, point: 1, ai: PT(a.point), why: 'Math checks out.', auto: true };
-          if (!filled[i]) return { slot: n, point: Math.min(PT(a.point), 0.5), why: a.why || 'Not filled in on the site.' };
-          return { slot: n, point: PT(a.point), why: a.why || '' };
+          const checks = Array.isArray(a.checks) ? a.checks.map(x => x === true) : [];
+          if (n === 10 && snap.math && snap.math[k] === 'ok') return { slot: n, point: 1, checks, why: 'Math checks out.', auto: true };
+          const pt = n === 10 ? Math.min(fromChecks(checks, list.length), 0.5) : fromChecks(checks, list.length); // wrong math caps slot 10 at ½
+          return { slot: n, point: !filled[i] ? Math.min(pt, 0.5) : pt, checks, why: a.why || (filled[i] ? '' : 'Not filled in on the site.') };
         });
       }
       await setDoc(doc(db, 'grades', s.uid), out);
