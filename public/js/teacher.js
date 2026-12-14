@@ -40,6 +40,10 @@ function start() {
   $('#signIn').onclick = () => signInWithPopup(auth, provider).catch(e => { if (e.code !== 'auth/popup-closed-by-user') $('#gateMsg').textContent = 'Sign-in did not work. Try again.'; });
   $('#refresh').onclick = load;
   $('#gradeBtn').onclick = () => gradeMany(subs.filter(needs));
+  $('#regradeAll').onclick = () => {
+    if (!subs.length) return;
+    if (confirm(`Regrade all ${subs.length} turn-ins with the current rules? Your score overrides and edited notes stay, and each regrade is one API call.`)) gradeMany(subs.slice());
+  };
   $('#csvBtn').onclick = csv;
   $('#dClose').onclick = () => $('#detail').close();
   $('#regrade').onclick = async () => { if (open) { await gradeMany([open]); show(open); } };
@@ -113,10 +117,11 @@ function start() {
       : 'No students have signed in yet.';
     $('#gradeBtn').textContent = fresh ? `Grade ${fresh} turn-in${fresh > 1 ? 's' : ''}` : 'Grade turn-ins';
     $('#gradeBtn').disabled = !fresh;
+    $('#regradeAll').disabled = !subs.length;
     const rows = all.filter(r => filter === 'all' || (filter === 'turned' ? r.sub : !r.sub));
     $('#rows').innerHTML = rows.length ? rows.map(r => {
       const g = r.sub && grades[r.uid], tot = g && !g.error ? sum(final(g, 'real')) + sum(final(g, 'boss')) : null;
-      return `<tr data-uid="${esc(r.uid)}" tabindex="${r.sub ? 0 : -1}"><td class="who"><b>${esc(r.label)}</b><span>${esc(r.email)}</span></td><td>${lineScore(r)}</td><td class="n">${tot === null ? '<span style="color:var(--soft)">-</span>' : `<span class="num score">${fmt(tot)}<small>/20</small></span>`}</td><td>${status(r)}</td></tr>`;
+      return `<tr data-uid="${esc(r.uid)}" tabindex="${r.sub ? 0 : -1}"><td class="who"><b>${esc(r.label)}</b><span>${esc(r.email)}</span></td><td>${lineScore(r)}</td><td class="n">${tot === null ? '<span style="color:var(--soft)">-</span>' : `<span class="num score">${tot * 5}<small>/100</small></span><small class="of20">${fmt(tot)}/20</small>`}</td><td>${status(r)}</td></tr>`;
     }).join('') : `<tr><td colspan="4" class="empty">${filter === 'turned' ? 'Nobody has turned in yet.' : filter === 'working' ? 'Everyone has turned in.' : 'Students show up here after they sign in.'}</td></tr>`;
   }
   $('#rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
@@ -175,11 +180,11 @@ function start() {
   async function gradeMany(list) {
     const key = $('#key').value.trim() || localStorage.getItem('md.teacher.key');
     if (!key) { prog('Add your Anthropic API key first.'); $('#settings').open = true; $('#key').focus(); return; }
-    let done = 0; $('#gradeBtn').disabled = true;
+    let done = 0; $('#gradeBtn').disabled = true; $('#regradeAll').disabled = true;
     const queue = list.slice();
     const worker = async () => { while (queue.length) { const s = queue.shift(); prog(`Grading ${done + 1} of ${list.length}...`); await gradeOne(s, key); done++; } };
     await Promise.all([worker(), worker()]);
-    prog(`Graded ${done}.`); render();
+    prog(`Graded ${done}.`); $('#regradeAll').disabled = false; render();
   }
 
   async function gradeOne(s, key) {
@@ -251,10 +256,10 @@ Reply with JSON only, no other text, in exactly this shape ("point" is 0, 0.5 or
   }
 
   function csv() {
-    const head = ['Student', 'Email', 'Turned in', 'Version', 'Real', 'Boss', 'Total', 'Feedback', ...KINDS.flatMap(([k]) => SLOTS.map(([n]) => `${k} ${n}`))];
+    const head = ['Student', 'Email', 'Turned in', 'Version', 'Real', 'Boss', 'Total (out of 20)', 'Score (out of 100)', 'Feedback', ...KINDS.flatMap(([k]) => SLOTS.map(([n]) => `${k} ${n}`))];
     const rows = subs.map(s => {
       const g = grades[s.uid], r = final(g, 'real'), b = final(g, 'boss');
-      return [name(s), s.email, when(s.submittedAt), s.v || 1, g ? sum(r) : '', g ? sum(b) : '', g ? sum(r) + sum(b) : '', g && g.note || '', ...r.map(Number), ...b.map(Number)];
+      return [name(s), s.email, when(s.submittedAt), s.v || 1, g ? sum(r) : '', g ? sum(b) : '', g ? sum(r) + sum(b) : '', g ? (sum(r) + sum(b)) * 5 : '', g && g.note || '', ...r.map(Number), ...b.map(Number)];
     });
     const text = [head, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'Markadex grades.csv'; a.click();

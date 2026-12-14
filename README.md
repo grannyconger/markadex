@@ -29,7 +29,7 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 8. **Publish the site.** Commit and push to `main`. GitHub Actions deploys `public` to https://coachw.club/markadex/, and the teacher page is at https://coachw.club/markadex/teacher.
 9. **Let students in.** Students under 18 may be blocked from new Google sign-ins until your Workspace admin trusts the app. In the Google Admin console, go to Security > API controls > App access control and mark the Firebase OAuth client as Trusted. It's the same step your ICP course site needed.
 10. **Test as a student.** Use a student test account: sign in, add a photo, reload, and check the work is still there. Then turn in.
-11. **Grade.** Open https://coachw.club/markadex/teacher, sign in, and paste your Anthropic API key (it stays in that browser only). Click **Grade new turn-ins**. Click any row to see the cards and the reasons, and to override a slot.
+11. **Grade.** Open https://coachw.club/markadex/teacher, sign in, and paste your Anthropic API key (it stays in that browser only). Click **Grade new turn-ins**. **Regrade all** grades every turn-in again with the current rules (overrides and edited notes stay). Click any row to see the cards and the reasons, and to override a slot.
 
 ## How grading works
 
@@ -37,7 +37,7 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 2. The site checks each slot first. A slot the site marks incomplete can still earn ½ for what's there. Slot 10 earns 1 when the math checks out, and ½ when the right formula is used but the math is off.
 3. Claude judges the slots against each slot's rule, using the typed answers and the 4 card images.
 4. Your overrides always win, and they stay through a regrade of the same version. Click a slot's score to cycle 1, ½, 0.
-5. Claude also writes a short coach's note to the student. Students see it, with their two card scores, at the top of the Build tab the next time they open the site. You can edit the note in the student's detail view, and the export includes it in a Feedback column. This needs the `feedback` rule in `firestore.rules` deployed (`firebase deploy --only firestore:rules`).
+5. Claude also writes a short coach-voice note to the student. Students see it under "Teacher feedback", with their two card scores, at the top of the Build tab the next time they open the site. You can edit the note in the student's detail view, and the export includes it in a Feedback column. Scores show out of 100 (each of the 20 points is worth 5) on the student's box, the teacher table and the export. This needs the `feedback` rule in `firestore.rules` deployed (`firebase deploy --only firestore:rules`).
 6. If a student turns in again, the row shows **Changed** and can be graded again.
 
 Names and emails are never sent to the API. The card images used for grading leave off the "Made by" line.
