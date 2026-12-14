@@ -6,18 +6,21 @@ const C = window.MD_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KINDS = [['real', 'Real Product Card'], ['boss', 'Boss Card']];
+// [slot, title, full-credit rule, half-credit examples]
 const SLOTS = [
-  [1, 'Name + Picture', 'A product name and a picture are both there. The Real card picture shows the product. The Boss card picture is a mockup of the invented product.'],
-  [2, 'Position: Trend or Fad', 'Says Trend or Fad, and the reason says how long people have wanted it (months or years = trend, weeks = fad). The label must match the reason.'],
-  [3, 'Team: Niche Line', 'Follows "We sell ___ for ___" with both blanks filled specifically. The "for" part is a specific group, not "everyone" or "people".'],
-  [4, 'Problem + Offer', 'One sentence names a problem or desire. The offer says what the customer gets AND what the company does. "What the company does" must be an action, not a job title like "has shirt makers".'],
-  [5, 'Customer Scouting Report', 'One box picked in every row (age, location, budget, life stage, who pays), a one-sentence customer that matches those boxes, and a "why them" that uses one of the boxes.'],
-  [6, 'Demand', 'A star rating, plus one fact labeled correctly. Primary data = the student collected it (survey, interviews). Secondary data = someone else collected it (website, article, sales list).'],
-  [7, 'Social Proof', 'A star rating plus a real, believable example (reviews, ratings, bestseller badge). Made-up reviews earn 0. On the Boss card, honestly saying there is none yet, with a low rating, earns the point.'],
-  [8, 'Competition', 'A star rating, a named look-alike product, and a Saturated market or Sweet spot label.'],
-  [9, 'Twist', 'Follows "Same idea, but ___", and the twist is actually different from the look-alike named in slot 8.'],
-  [10, 'Money Move', 'Real card: Price x 10 sold = Revenue. Boss card: Price - Base cost = Profit per item. The math is correct.']
+  [1, 'Name + Picture', 'A product name and a picture are both there. The Real card picture shows the product. The Boss card picture is a mockup of the invented product.', 'A name with no picture, or a picture that only loosely shows the product.'],
+  [2, 'Position: Trend or Fad', 'Says Trend or Fad with a semi-reasonable reason. Students mostly had Google Trends to go on, which is hard to read, so accept any reason that loosely supports the label (for example "searches have stayed steady for years" or "it spiked and dropped"). Do not require exact timeframes.', 'A label with no real reason, or a reason that plainly contradicts the label.'],
+  [3, 'Team: Niche Line', 'Follows "We sell ___ for ___" with both blanks filled. The "for" part names a group of people.', 'Only one blank filled, or a "for" group that is very broad like "everyone" or "people".'],
+  [4, 'Problem + Offer', 'Names a problem or desire. The offer says what the customer gets AND what the company does.', 'A problem plus only one side of the offer, or "what the company does" given as a job title instead of an action.'],
+  [5, 'Customer Scouting Report', 'Boxes picked for the customer (age, location, budget, life stage, who pays), a one-sentence customer that fits them, and a "why them".', 'Some boxes skipped, or a customer sentence or "why them" that is missing or does not fit the boxes.'],
+  [6, 'Demand', 'A star rating, plus one fact labeled Primary data (the student collected it) or Secondary data (someone else collected it).', 'A fact with the wrong data label, or a rating with a weak or missing fact.'],
+  [7, 'Social Proof', 'A star rating plus any example of social proof. The answer box is very small, so a short product review, quote or rating (for example "4.8 stars on Amazon" or "Love it, works great!") earns the full point. On the Boss card, honestly saying there is none yet, or a sample review, earns the point.', 'A star rating with no example, or an example that is not social proof at all.'],
+  [8, 'Competition', 'A star rating, a named look-alike product, and a Saturated market or Sweet spot label.', 'Any two of the three parts.'],
+  [9, 'Twist', 'Follows "Same idea, but ___", and the twist is different from the look-alike named in slot 8.', 'A twist that is only a small change from the look-alike, like a new color.'],
+  [10, 'Money Move', 'Real card: Price x 10 sold = Revenue. Boss card: Price - Base cost = Profit per item. The math is correct.', 'The right formula and numbers entered, but the math is off.']
 ];
+const PT = x => (+x >= 1 ? 1 : +x >= 0.5 ? 0.5 : 0);
+const fmt = x => (x === 0.5 ? '½' : String(x).replace('.5', '½'));
 
 if (!C.firebase || !C.firebase.apiKey) {
   $('#gateMsg').textContent = 'Firebase is not set up yet. Fill in config.js first (see README).';
@@ -64,7 +67,7 @@ function start() {
   function final(g, k) {
     return (g && g[k] || []).map((x, i) => { const o = g.overrides && g.overrides[`${k}-${i + 1}`]; return o === undefined ? x.point : o; });
   }
-  const sum = a => a.reduce((t, x) => t + (x ? 1 : 0), 0);
+  const sum = a => a.reduce((t, x) => t + (Number(x) || 0), 0);
 
   let filter = 'all';
   document.querySelector('.seg').addEventListener('click', e => {
@@ -113,7 +116,7 @@ function start() {
     const rows = all.filter(r => filter === 'all' || (filter === 'turned' ? r.sub : !r.sub));
     $('#rows').innerHTML = rows.length ? rows.map(r => {
       const g = r.sub && grades[r.uid], tot = g && !g.error ? sum(final(g, 'real')) + sum(final(g, 'boss')) : null;
-      return `<tr data-uid="${esc(r.uid)}" tabindex="${r.sub ? 0 : -1}"><td class="who"><b>${esc(r.label)}</b><span>${esc(r.email)}</span></td><td>${lineScore(r)}</td><td class="n">${tot === null ? '<span style="color:var(--soft)">-</span>' : `<span class="num score">${tot}<small>/20</small></span>`}</td><td>${status(r)}</td></tr>`;
+      return `<tr data-uid="${esc(r.uid)}" tabindex="${r.sub ? 0 : -1}"><td class="who"><b>${esc(r.label)}</b><span>${esc(r.email)}</span></td><td>${lineScore(r)}</td><td class="n">${tot === null ? '<span style="color:var(--soft)">-</span>' : `<span class="num score">${fmt(tot)}<small>/20</small></span>`}</td><td>${status(r)}</td></tr>`;
     }).join('') : `<tr><td colspan="4" class="empty">${filter === 'turned' ? 'Nobody has turned in yet.' : filter === 'working' ? 'Everyone has turned in.' : 'Students show up here after they sign in.'}</td></tr>`;
   }
   $('#rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
@@ -138,9 +141,10 @@ function start() {
     const s = open, g = grades[s.uid];
     $('#dCols').innerHTML = KINDS.map(([k, label]) => {
       const f = final(g, k);
-      return `<div><h3>${label}: <span class="num">${g ? sum(f) : '-'}</span>/10</h3>${SLOTS.map(([n, t], i) => {
+      return `<div><h3>${label}: <span class="num">${g ? fmt(sum(f)) : '-'}</span>/10</h3>${SLOTS.map(([n, t], i) => {
         const x = g && g[k] && g[k][i], ov = g && g.overrides && g.overrides[`${k}-${n}`] !== undefined;
-        return `<div class="v"><button type="button" class="${f[i] ? 'y' : ''}" data-ov="${k}-${n}" aria-label="Slot ${n} ${f[i] ? 'earned' : 'not earned'}. Click to change." ${g ? '' : 'disabled'}>${f[i] ? '1' : '0'}</button><div><b>${n} ${t}</b>${ov ? '<em>your override</em>' : ''}<p>${esc(x ? x.why : 'Not graded yet.')}</p></div></div>`;
+        const p = PT(f[i]);
+        return `<div class="v"><button type="button" class="${p === 1 ? 'y' : p ? 'h' : ''}" data-ov="${k}-${n}" aria-label="Slot ${n}: ${p === 1 ? 'full point' : p ? 'half point' : 'no points'}. Click to change." ${g ? '' : 'disabled'}>${fmt(p)}</button><div><b>${n} ${t}</b>${ov ? '<em>your override</em>' : ''}<p>${esc(x ? x.why : 'Not graded yet.')}</p></div></div>`;
       }).join('')}</div>`;
     }).join('');
   }
@@ -148,8 +152,8 @@ function start() {
     const b = e.target.closest('[data-ov]'); if (!b || !open) return;
     const g = grades[open.uid]; if (!g) return;
     const [k, n] = b.dataset.ov.split('-'), cur = final(g, k)[n - 1];
-    g.overrides = g.overrides || {}; g.overrides[b.dataset.ov] = cur ? 0 : 1;
-    const orig = g[k][n - 1].point; if (g.overrides[b.dataset.ov] === orig) delete g.overrides[b.dataset.ov];
+    g.overrides = g.overrides || {}; g.overrides[b.dataset.ov] = { 1: 0.5, 0.5: 0, 0: 1 }[PT(cur)]; // cycle 1 -> ½ -> 0 -> 1
+    const orig = PT(g[k][n - 1].point); if (g.overrides[b.dataset.ov] === orig) delete g.overrides[b.dataset.ov];
     await setDoc(doc(db, 'grades', open.uid), g); drawCols(); render();
   });
 
@@ -178,22 +182,30 @@ function start() {
       const cards = {};
       for (const [k] of KINDS) { const c = { ...(snap.cards && snap.cards[k] || {}) }; delete c.style; delete c.color; delete c.nameStyle; delete c.rarity; delete c.number; cards[k] = c; }
       content.push({ type: 'text', text:
-`Grade both trading cards against the 10 slot rules. Each slot is worth 1 point, all or nothing.
+`Grade both trading cards against the 10 slot rules. Each slot is worth 1 point, and partial credit is allowed.
+- 1 = meets the rule, even if the wording is rough or a small detail is off.
+- 0.5 = a real attempt that gets part of the rule, or meets it with a clear mistake.
+- 0 = blank, or nothing in it connects to the rule.
+When you are torn between two scores, give the higher one.
 
-RULES
-${SLOTS.map(([n, t, r]) => `${n}. ${t}: ${r}`).join('\n')}
+RULES (full credit, then examples of half credit)
+${SLOTS.map(([n, t, r, h]) => `${n}. ${t}: ${r} Half credit: ${h}`).join('\n')}
+
+SITE CHECKS
+Slots the site marked incomplete (some parts left blank): ${KINDS.map(([k]) => `${k}: ${SLOTS.filter((_, i) => !((snap.filled && snap.filled[k]) || [])[i]).map(([n]) => n).join(', ') || 'none'}`).join('; ')}. These can earn at most 0.5; give 0 only if the slot is empty.
+Slot 10 math: ${KINDS.map(([k]) => `${k} ${snap.math && snap.math[k] === 'ok' ? 'correct' : 'not correct'}`).join(', ')}. When the math is not correct, give 0.5 if a price and a result are entered with the right formula, otherwise 0.
 
 THE STUDENT'S TYPED ANSWERS (JSON)
 ${JSON.stringify(cards, null, 1)}
 
-Use the images to judge slot 1 (picture). Use the typed answers for everything else. Slot 10 math is checked separately, so judge only whether the right formula and labels are used.
-Reply with JSON only, no other text, in exactly this shape:
+Use the images to judge slot 1 (picture). Use the typed answers for everything else.
+Reply with JSON only, no other text, in exactly this shape ("point" is 0, 0.5 or 1):
 {"real":[{"slot":1,"point":1,"why":"..."}, ... 10 items],"boss":[... 10 items]}
-"why" is one plain sentence under 20 words, written to the teacher, naming what earned or missed the point.` });
+"why" is one plain sentence under 20 words, written to the teacher, naming what earned the points or what cost them.` });
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model, max_tokens: 3000, system: 'You grade a 9th and 10th grade marketing project fairly and consistently. Follow each rule literally. Do not reward effort that does not meet the rule. Do not take off points for spelling or grammar.', messages: [{ role: 'user', content }] })
+        body: JSON.stringify({ model, max_tokens: 3000, system: 'You grade a 9th and 10th grade marketing project fairly, consistently and generously. Read each answer for what the student meant, give the benefit of the doubt, and give partial credit for real attempts. Do not take off points for spelling or grammar.', messages: [{ role: 'user', content }] })
       });
       if (!res.ok) throw new Error(`API ${res.status}: ${(await res.text()).slice(0, 200)}`);
       const j = await res.json();
@@ -204,9 +216,9 @@ Reply with JSON only, no other text, in exactly this shape:
         const filled = (snap.filled && snap.filled[k]) || [], ai = parsed[k] || [];
         out[k] = SLOTS.map(([n], i) => {
           const a = ai.find(x => +x.slot === n) || {};
-          if (!filled[i]) return { slot: n, point: 0, ai: a.point ? 1 : 0, why: 'Not filled in on the site.', auto: true };
-          if (n === 10) { const ok = snap.math && snap.math[k] === 'ok'; return { slot: n, point: ok ? 1 : 0, ai: a.point ? 1 : 0, why: ok ? 'Math checks out.' : 'Math does not check out.', auto: true }; }
-          return { slot: n, point: a.point ? 1 : 0, why: a.why || '' };
+          if (n === 10 && snap.math && snap.math[k] === 'ok') return { slot: n, point: 1, ai: PT(a.point), why: 'Math checks out.', auto: true };
+          if (!filled[i]) return { slot: n, point: Math.min(PT(a.point), 0.5), why: a.why || 'Not filled in on the site.' };
+          return { slot: n, point: PT(a.point), why: a.why || '' };
         });
       }
       await setDoc(doc(db, 'grades', s.uid), out);

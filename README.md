@@ -33,10 +33,11 @@ Before setup, `config.js` has no Firebase key, so the site runs in **practice mo
 
 ## How grading works
 
-1. The site checks each slot first. A slot that isn't filled in earns 0, and slot 10 is pure math.
-2. Claude judges the filled slots against each slot's rule, using the typed answers and the 4 card images.
-3. Your overrides always win, and they stay through a regrade of the same version.
-4. If a student turns in again, the row shows **Changed** and can be graded again.
+1. Each slot is worth 1 point, and half points are allowed: 1 meets the rule (rough wording is fine), ½ is a real attempt that gets part of it, 0 is blank or off topic. When it's a toss-up, Claude gives the higher score.
+2. The site checks each slot first. A slot the site marks incomplete can still earn ½ for what's there. Slot 10 earns 1 when the math checks out, and ½ when the right formula is used but the math is off.
+3. Claude judges the slots against each slot's rule, using the typed answers and the 4 card images.
+4. Your overrides always win, and they stay through a regrade of the same version. Click a slot's score to cycle 1, ½, 0.
+5. If a student turns in again, the row shows **Changed** and can be graded again.
 
 Names and emails are never sent to the API. The card images used for grading leave off the "Made by" line.
 
