@@ -73,6 +73,8 @@ tbody tr:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .st i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--edge);transform:translateY(-1px)}
 .st.turned i{background:var(--warn)}.st.graded i{background:var(--ok)}.st.err i{background:var(--red)}
 .st small{display:block;color:var(--soft);font-size:14px}
+.st .link{display:inline-block;padding:4px 0;font-size:14px;color:var(--ink)}
+.st .link:disabled{opacity:.5;cursor:default}
 .empty{padding:40px 12px;color:var(--soft)}
 
 dialog{border:0;border-radius:18px;padding:0;width:min(1180px,calc(100vw - 24px));max-width:none;max-height:calc(100svh - 24px);overflow:auto;box-shadow:0 2px 2px rgb(0 0 0/.1),0 8px 8px rgb(0 0 0/.1),0 32px 32px rgb(0 0 0/.15)}

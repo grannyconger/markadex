@@ -1,10 +1,12 @@
 /* Teacher dashboard: turned-in cards, AI grading with the teacher's own API key, overrides, CSV. */
 import {initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,
-  getFirestore,doc,getDoc,setDoc,getDocs,collection,serverTimestamp} from '../vendor/firebase.js';
+  getFirestore,doc,getDoc,setDoc,getDocs,collection,serverTimestamp,writeBatch} from '../vendor/firebase.js';
 
 const C = window.MD_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IMG_KEYS = ['real-front', 'real-back', 'boss-front', 'boss-back', 'real-photo', 'boss-photo'];
+const IMG_RE = /^data:(image\/(?:jpeg|png|webp|gif));base64,[A-Za-z0-9+/=]+$/;
 const KINDS = [['real', 'Real Product Card'], ['boss', 'Boss Card']];
 // [slot, title, rule, checklist]. Claude answers yes/no for each check; the code turns the checks into points:
 // every check yes = 1, at least one yes = ½, none = 0. Yes/no calls are far steadier between runs than picking 1 or ½.
@@ -117,8 +119,8 @@ function start() {
   }
   function status(r) {
     const s = r.sub, g = s && grades[s.uid];
-    if (!s) return `<div class="st"><i></i><div>Still working<small>${r.user && r.user.updatedAt ? 'Saved ' + esc(when(r.user.updatedAt)) : 'Not saved yet'}</small></div></div>`;
-    const t = esc(when(s.submittedAt)) + (s.v > 1 ? `, version ${s.v}` : '');
+    if (!s) return `<div class="st"><i></i><div>Still working<small>${r.user && r.user.updatedAt ? 'Saved ' + esc(when(r.user.updatedAt)) : 'Not saved yet'}</small>${r.user && r.user.state ? `<button type="button" class="link" data-ti="${esc(r.uid)}">Turn in for them</button>` : ''}</div></div>`;
+    const t = (s.byTeacher ? 'by you ' : '') + esc(when(s.submittedAt)) + (s.v > 1 ? `, version ${s.v}` : '');
     if (g && g.error) return `<div class="st err"><i></i><div>Grading failed<small>${esc(g.error.slice(0, 80))}</small></div></div>`;
     if (needs(s)) return `<div class="st turned"><i></i><div>${g ? 'Changed, grade again' : 'Turned in, not graded'}<small>${t}</small></div></div>`;
     return `<div class="st graded"><i></i><div>Graded<small>Turned in ${t}</small></div></div>`;
@@ -138,8 +140,34 @@ function start() {
       return `<tr data-uid="${esc(r.uid)}" tabindex="${r.sub ? 0 : -1}"><td class="who"><b>${esc(r.label)}</b><span>${esc(r.email)}</span></td><td>${lineScore(r)}</td><td class="n">${tot === null ? '<span style="color:var(--soft)">-</span>' : `<span class="num score">${tot * 5}<small>/100</small></span><small class="of20">${fmt(tot)}/20</small>`}</td><td>${status(r)}</td></tr>`;
     }).join('') : `<tr><td colspan="4" class="empty">${filter === 'turned' ? 'Nobody has turned in yet.' : filter === 'working' ? 'Everyone has turned in.' : 'Students show up here after they sign in.'}</td></tr>`;
   }
-  $('#rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
+  $('#rows').addEventListener('click', e => {
+    const ti = e.target.closest('[data-ti]'); if (ti) { turnInFor(ti.dataset.ti, ti); return; }
+    const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
   $('#rows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-uid]'); const s = tr && subs.find(x => x.uid === tr.dataset.uid); if (s) show(s); });
+
+  // For students who never pressed "Turn in": build a turn-in from their last auto-saved cards.
+  // There are no rendered card images, so their uploaded photos go along instead (Claude uses them for slot 1).
+  async function turnInFor(uid, btn) {
+    const u = users.find(x => x.uid === uid); if (!u || !u.state) return;
+    if (!confirm(`Turn in ${u.displayName || u.email}'s cards as they are saved right now? They can still turn in their own later, which replaces this one.`)) return;
+    btn.disabled = true; prog(`Turning in for ${u.displayName || u.email}...`);
+    try {
+      const st = u.state, prog_ = u.progress || {}, snap = { who: st.who || '', partner: st.partner || '', signed: !!st.signed, cards: {}, filled: {}, math: {} };
+      for (const [k] of KINDS) {
+        const c = { ...(st.cards && st.cards[k] || {}) }; delete c.img; delete c.crop;
+        snap.cards[k] = c; snap.filled[k] = (prog_[k] || []).map(Boolean); snap.math[k] = snap.filled[k][9] ? 'ok' : 'bad';
+      }
+      const [pr, pb, prev] = await Promise.all([getDoc(doc(db, 'photos', uid + '__real')), getDoc(doc(db, 'photos', uid + '__boss')), getDoc(doc(db, 'submissions', uid))]);
+      const v = (prev.exists() ? prev.data().v || 0 : 0) + 1;
+      const sub = { uid, email: u.email || '', displayName: u.displayName || '', who: snap.who, snapshot: snap, v, byTeacher: true, submittedAt: serverTimestamp() };
+      const b = writeBatch(db);
+      b.set(doc(db, 'submissions', uid), sub);
+      [['real', pr], ['boss', pb]].forEach(([k, d]) => { if (d.exists() && d.data().data) b.set(doc(db, 'submissions', uid, 'renders', `${k}-photo`), { data: d.data().data, v }); });
+      await b.commit();
+      subs = subs.filter(x => x.uid !== uid).concat({ ...sub, submittedAt: null }).sort((a, b2) => name(a).localeCompare(name(b2)));
+      render(); prog(`Turned in for ${u.displayName || u.email}. Press Grade to score it.`);
+    } catch (e) { console.error(e); btn.disabled = false; prog(`Could not turn in: ${e.message || e}`); }
+  }
 
   async function show(s) {
     open = s;
@@ -149,8 +177,8 @@ function start() {
     const rs = await getDocs(collection(db, 'submissions', s.uid, 'renders')), R = {};
     rs.docs.forEach(d => { R[d.id] = d.data().data; });
     const box = $('#dImgs'); box.textContent = '';
-    for (const k of ['real-front', 'real-back', 'boss-front', 'boss-back']) {
-      if (typeof R[k] !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(R[k])) continue;
+    for (const k of IMG_KEYS) {
+      if (typeof R[k] !== 'string' || !IMG_RE.test(R[k])) continue;
       const im = new Image(); im.src = R[k]; im.alt = k.replace('-', ' '); box.appendChild(im);
     }
     if (!box.children.length) box.innerHTML = '<p>No card images in this turn-in.</p>';
@@ -208,10 +236,10 @@ function start() {
       const rs = await getDocs(collection(db, 'submissions', s.uid, 'renders')), R = {};
       rs.docs.forEach(d => { R[d.id] = d.data().data; });
       const content = [];
-      for (const k of ['real-front', 'real-back', 'boss-front', 'boss-back']) {
-        if (!R[k]) continue;
-        content.push({ type: 'text', text: `Image: ${k}` });
-        content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: R[k].split(',')[1] } });
+      for (const k of IMG_KEYS) {
+        const m = typeof R[k] === 'string' && R[k].match(IMG_RE); if (!m) continue;
+        content.push({ type: 'text', text: k.endsWith('photo') ? `Image: the picture the student uploaded for the ${k.split('-')[0]} card (the card itself was not rendered)` : `Image: ${k}` });
+        content.push({ type: 'image', source: { type: 'base64', media_type: m[1], data: R[k].split(',')[1] } });
       }
       const cards = {};
       for (const [k] of KINDS) { const c = { ...(snap.cards && snap.cards[k] || {}) }; delete c.style; delete c.color; delete c.nameStyle; delete c.rarity; delete c.number; cards[k] = c; }

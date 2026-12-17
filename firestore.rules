@@ -26,9 +26,11 @@ service cloud.firestore {
       allow read: if student() && mine(uid);
       allow create, update: if student() && mine(uid) && request.resource.data.uid == uid;
       allow read: if teacher();
+      // The teacher can turn in for a student who never pressed "Turn in".
+      allow create, update: if teacher() && request.resource.data.uid == uid;
       match /renders/{side} {
         allow read, write: if student() && mine(uid);
-        allow read: if teacher();
+        allow read, write: if teacher();
       }
     }
     match /grades/{uid} {
