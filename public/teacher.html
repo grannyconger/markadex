@@ -39,7 +39,10 @@ main{max-width:1280px;margin:0 auto;padding:28px max(3vw,16px) 64px}
 .sum{font-size:22px;line-height:1.3;max-width:52ch}
 .sum .num{font-size:40px;vertical-align:-4px}
 .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:24px 0 8px}
-.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--surface);margin-right:auto}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--surface)}
+.sort{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-size:15px;color:var(--soft);font-weight:600}
+.sort select{min-height:40px;border:1px solid var(--edge);border-radius:10px;padding:6px 10px;background:var(--paper);color:var(--ink)}
+.sort select:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .seg button{all:unset;cursor:pointer;padding:8px 14px;border-radius:9px;font-weight:600;font-size:15px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.06)}
 .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
@@ -117,6 +120,7 @@ dialog::backdrop{background:rgb(10 13 18/.72)}
         <button type="button" data-f="working" aria-pressed="false">Still working</button>
         <button type="button" data-f="turned" aria-pressed="false">Turned in</button>
       </div>
+      <label class="sort">Sort<select id="sortBy"><option value="last">Last name A to Z</option><option value="first">First name A to Z</option></select></label>
       <button type="button" class="link" id="refresh">Refresh</button>
       <button type="button" class="btn" id="csvBtn">Export grades</button>
       <button type="button" class="btn" id="regradeAll">Regrade all</button>

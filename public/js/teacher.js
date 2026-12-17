@@ -74,11 +74,17 @@ function start() {
   const needs = s => !grades[s.uid] || (grades[s.uid].v || 0) < (s.v || 0) || grades[s.uid].error;
   const when = t => t && t.toDate ? t.toDate().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const name = s => s.displayName || s.who || s.email;
+  // Sort by last name (last word of the name) or by first name; an email-only student sorts by the part before @.
+  const lastFirst = n => { const w = String(n || '').split('@')[0].trim().split(/\s+/); return w.length > 1 ? `${w[w.length - 1]} ${w.slice(0, -1).join(' ')}` : w[0] || ''; };
+  const byName = (a, b) => sortBy === 'last' ? lastFirst(a).localeCompare(lastFirst(b), undefined, { sensitivity: 'base' }) || a.localeCompare(b) : a.localeCompare(b, undefined, { sensitivity: 'base' });
+  let sortBy = localStorage.getItem('md.teacher.sort') || 'last';
+  $('#sortBy').value = sortBy;
+  $('#sortBy').onchange = () => { sortBy = $('#sortBy').value; localStorage.setItem('md.teacher.sort', sortBy); render(); };
 
   async function load() {
     prog('Loading...');
     const [ss, gs, us] = await Promise.all([getDocs(collection(db, 'submissions')), getDocs(collection(db, 'grades')), getDocs(collection(db, 'users'))]);
-    subs = ss.docs.map(d => d.data()).sort((a, b) => name(a).localeCompare(name(b)));
+    subs = ss.docs.map(d => d.data());
     grades = {}; gs.docs.forEach(d => { grades[d.id] = d.data(); });
     users = us.docs.map(d => d.data());
     render(); prog('');
@@ -104,7 +110,7 @@ function start() {
     subs.forEach(s => { const r = by.get(s.uid) || { uid: s.uid, user: null, sub: null }; r.sub = s; by.set(s.uid, r); });
     const label = r => (r.sub && name(r.sub)) || (r.user && (r.user.displayName || r.user.email)) || '';
     return [...by.values()].map(r => ({ ...r, label: label(r), email: (r.user && r.user.email) || (r.sub && r.sub.email) || '' }))
-      .sort((a, b) => a.label.localeCompare(b.label));
+      .sort((a, b) => byName(a.label, b.label));
   }
   function filledOf(r) {
     const p = r.user && r.user.progress, sn = r.sub && r.sub.snapshot;
@@ -164,7 +170,7 @@ function start() {
       b.set(doc(db, 'submissions', uid), sub);
       [['real', pr], ['boss', pb]].forEach(([k, d]) => { if (d.exists() && d.data().data) b.set(doc(db, 'submissions', uid, 'renders', `${k}-photo`), { data: d.data().data, v }); });
       await b.commit();
-      subs = subs.filter(x => x.uid !== uid).concat({ ...sub, submittedAt: null }).sort((a, b2) => name(a).localeCompare(name(b2)));
+      subs = subs.filter(x => x.uid !== uid).concat({ ...sub, submittedAt: null });
       render(); prog(`Turned in for ${u.displayName || u.email}. Press Grade to score it.`);
     } catch (e) { console.error(e); btn.disabled = false; prog(`Could not turn in: ${e.message || e}`); }
   }
@@ -303,7 +309,7 @@ Reply with JSON only, no other text, in exactly this shape. In each item write "
 
   function csv() {
     const head = ['Student', 'Email', 'Turned in', 'Version', 'Real', 'Boss', 'Total (out of 20)', 'Score (out of 100)', 'Feedback', ...KINDS.flatMap(([k]) => SLOTS.map(([n]) => `${k} ${n}`))];
-    const rows = subs.map(s => {
+    const rows = subs.slice().sort((a, b) => byName(name(a), name(b))).map(s => {
       const g = grades[s.uid], r = final(g, 'real'), b = final(g, 'boss');
       return [name(s), s.email, when(s.submittedAt), s.v || 1, g ? sum(r) : '', g ? sum(b) : '', g ? sum(r) + sum(b) : '', g ? (sum(r) + sum(b)) * 5 : '', g && g.note || '', ...r.map(Number), ...b.map(Number)];
     });
